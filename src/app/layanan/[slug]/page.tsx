@@ -8,6 +8,25 @@ import { productionServices } from '../services'
 
 type ServicePageProps = { params: Promise<{ slug: string }> }
 
+const productionSteps = [
+  {
+    title: 'Diskusi kebutuhan',
+    description: 'Bahas tujuan, kanal publikasi, jadwal, dan hasil yang diperlukan untuk proyek Anda.',
+  },
+  {
+    title: 'Rencana produksi',
+    description: 'Sepakati konsep, ruang lingkup, format, dan kebutuhan teknis sebelum hari produksi.',
+  },
+  {
+    title: 'Hari produksi',
+    description: 'Tim menjalankan sesi foto atau video sesuai rencana dan kebutuhan layanan.',
+  },
+  {
+    title: 'Penyuntingan dan serah terima',
+    description: 'Materi dipilih dan disunting, lalu diserahkan dalam format yang sudah disepakati.',
+  },
+]
+
 export function generateStaticParams() {
   return productionServices.map(service => ({ slug: service.slug }))
 }
@@ -70,6 +89,25 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </p>
           <Link href="/harga" className="service-text-link">Lihat ruang lingkup penawaran</Link>
         </div>
+      </section>
+
+      <section className="service-process" aria-labelledby="service-process-title">
+        <div className="service-process-intro">
+          <p className="np-section-tag">Alur produksi</p>
+          <h2 id="service-process-title">Dari kebutuhan awal sampai hasil siap digunakan.</h2>
+          <p>Setiap tahap dibahas bersama agar proses dan hasilnya sesuai dengan kebutuhan proyek.</p>
+        </div>
+        <ol className="service-process-list">
+          {productionSteps.map((step, index) => (
+            <li className="service-process-step" key={step.title}>
+              <span className="service-process-number" aria-hidden="true">0{index + 1}</span>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="service-detail-more">

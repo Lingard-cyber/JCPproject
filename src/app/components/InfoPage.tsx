@@ -11,9 +11,9 @@ type PageKind = 'layanan' | 'harga' | 'contoh'
 
 const pageCopy: Record<PageKind, { eyebrow: string; title: string; description: string }> = {
   layanan: {
-    eyebrow: 'Yang kami kerjakan',
-    title: 'Layanan foto dan video untuk cerita brand Anda.',
-    description: 'Dari kebutuhan satu hari produksi hingga materi visual untuk kampanye, kami bantu merencanakan dan mengerjakan setiap tahapnya.',
+    eyebrow: 'Layanan produksi',
+    title: 'Foto dan video untuk kebutuhan bisnis Anda.',
+    description: 'Pilih layanan dan lihat cakupannya. Format, jadwal, dan kebutuhan produksi dibahas bersama tim North Production.',
   },
   harga: {
     eyebrow: 'Ruang lingkup produksi',
@@ -46,7 +46,9 @@ export default function InfoPage({ kind }: { kind: PageKind }) {
         <div className="info-section-heading"><p className="np-section-tag">Ruang lingkup</p><h2>Layanan produksi</h2></div>
         <div className="info-service-grid">
           {productionServices.map((service, index) => <Link className="info-service" href={`/layanan/${service.slug}`} key={service.slug}>
-            <span className="info-number">0{index + 1}</span><h3>{service.name}</h3><p>{service.summary}</p><span className="info-service-link">Lihat layanan</span>
+            <span className="info-service-topline"><span className="info-number">0{index + 1}</span><span className="info-service-category">{service.eyebrow}</span></span>
+            <h3>{service.name}</h3><p>{service.summary}</p>
+            <span className="info-service-link">Lihat detail <span aria-hidden="true">↗</span></span>
           </Link>)}
         </div>
       </section>}

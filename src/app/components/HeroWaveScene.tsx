@@ -19,56 +19,75 @@ const fragmentShader = `
   uniform float uTime;
   uniform vec2 uResolution;
 
-  float wave(float x, float base, float amplitude, float frequency, float phase, float speed, float time) {
-    return base
-      + sin(x * frequency + phase + time * speed) * amplitude
-      + sin(x * frequency * 0.47 - phase * 0.7 - time * speed * 0.63) * amplitude * 0.28;
+  float band(float y, float edgeA, float edgeB, float feather) {
+    float lower = min(edgeA, edgeB);
+    float upper = max(edgeA, edgeB);
+    return smoothstep(lower - feather, lower + feather, y)
+      * (1.0 - smoothstep(upper - feather, upper + feather, y));
   }
 
-  void addWave(inout vec3 color, inout float alpha, vec2 uv, float curve, vec3 tint, float pixel, float strength) {
-    float distance = abs(uv.y - curve);
-    float glow = exp(-distance / (pixel * 12.0));
-    float halo = exp(-distance / (pixel * 34.0));
-    float core = exp(-distance / (pixel * 1.6));
-    float intensity = glow * 0.13 + halo * 0.035 + core * strength * 0.42;
-    color += tint * intensity;
-    alpha = min(alpha + intensity * 0.55, 0.44);
+  float edgeGlow(float y, float edge, float pixel, float spread) {
+    return exp(-abs(y - edge) / (pixel * spread));
   }
 
   void main() {
-    vec2 uv = vUv;
-    float time = uTime;
+    vec2 p = vec2(vUv.x, 1.0 - vUv.y);
+    float x = p.x;
+    float y = p.y;
+    float time = uTime * 0.3;
     float pixel = 1.0 / max(uResolution.y, 1.0);
-    vec3 color = vec3(0.0);
-    float alpha = 0.0;
 
-    vec3 blue = vec3(0.012, 0.08, 0.36);
-    vec3 cyan = vec3(0.045, 0.24, 0.48);
-    vec3 violet = vec3(0.18, 0.045, 0.42);
-    vec3 pink = vec3(0.38, 0.1, 0.52);
-    vec3 edgeColor = mix(blue, pink, smoothstep(0.2, 0.9, uv.x));
+    vec3 color = mix(vec3(0.002, 0.002, 0.014), vec3(0.006, 0.004, 0.025), smoothstep(0.0, 1.0, y));
+    float upperGlow = exp(-((x - 0.22) * (x - 0.22) / 0.09 + (y - 0.12) * (y - 0.12) / 0.035));
+    float lowerGlow = exp(-((x - 0.86) * (x - 0.86) / 0.14 + (y - 0.86) * (y - 0.86) / 0.07));
+    color += vec3(0.025, 0.003, 0.075) * upperGlow;
+    color += vec3(0.018, 0.002, 0.06) * lowerGlow;
 
-    float bottomOne = wave(uv.x, 0.055, 0.028, 7.2, 0.2, 0.27, time);
-    float bottomTwo = wave(uv.x, 0.082, 0.035, 5.3, 2.1, -0.22, time);
-    float bottomThree = wave(uv.x, 0.025, 0.018, 10.4, 4.0, 0.18, time);
-    float bottomFour = wave(uv.x, 0.115, 0.024, 4.2, 1.1, -0.16, time);
+    float topA = 0.29 - 0.96 * x
+      + 0.03 * sin(x * 5.2 + time)
+      + 0.012 * sin(x * 10.0 - time * 0.7);
+    float topB = topA + 0.17 - 0.035 * x;
+    float topC = 0.13 - 0.55 * x
+      + 0.02 * sin(x * 6.0 - time * 0.75)
+      + 0.008 * sin(x * 3.0 + time * 0.55);
+    float topD = topC + 0.085;
+    float topFadeA = 1.0 - smoothstep(0.34, 0.49, x);
+    float topFadeB = 1.0 - smoothstep(0.34, 0.55, x);
+    float topBandA = band(y, topA, topB, pixel * 2.0) * topFadeA;
+    float topBandB = band(y, topC, topD, pixel * 2.0) * topFadeB;
+    float topShade = smoothstep(topA, topB, y);
+    color = mix(color, mix(vec3(0.012, 0.003, 0.044), vec3(0.032, 0.006, 0.092), topShade), topBandA * 0.92);
+    color = mix(color, vec3(0.018, 0.004, 0.058), topBandB * 0.8);
 
-    float topOne = 1.0 - wave(uv.x, 0.045, 0.027, 6.4, 1.3, -0.24, time);
-    float topTwo = 1.0 - wave(uv.x, 0.078, 0.035, 4.8, 3.0, 0.2, time);
-    float topThree = 1.0 - wave(uv.x, 0.025, 0.018, 9.3, 4.5, -0.17, time);
-    float topFour = 1.0 - wave(uv.x, 0.12, 0.025, 3.9, 0.7, 0.14, time);
+    float bottomA = 0.97 - 0.42 * (x - 0.34)
+      + 0.055 * exp(-((x - 0.79) * (x - 0.79) / 0.018))
+      + 0.035 * sin(x * 5.0 + time * 0.8)
+      + 0.012 * sin(x * 10.0 - time);
+    float bottomB = bottomA + 0.15;
+    float bottomC = 1.32 - 0.55 * x
+      + 0.02 * sin(x * 6.0 - time * 0.65)
+      + 0.008 * sin(x * 3.0 + time * 0.6);
+    float bottomD = bottomC + 0.12;
+    float bottomFadeA = smoothstep(0.34, 0.49, x);
+    float bottomFadeB = smoothstep(0.55, 0.68, x);
+    float bottomBandA = band(y, bottomA, bottomB, pixel * 2.0) * bottomFadeA;
+    float bottomBandB = band(y, bottomC, bottomD, pixel * 2.0) * bottomFadeB;
+    float bottomShade = smoothstep(bottomA, bottomB, y);
+    color = mix(color, mix(vec3(0.013, 0.003, 0.046), vec3(0.034, 0.006, 0.098), bottomShade), bottomBandA * 0.92);
+    color = mix(color, vec3(0.019, 0.004, 0.062), bottomBandB * 0.82);
 
-    addWave(color, alpha, uv, bottomOne, mix(cyan, violet, smoothstep(0.4, 0.9, uv.x)), pixel, 0.85);
-    addWave(color, alpha, uv, bottomTwo, edgeColor, pixel, 0.72);
-    addWave(color, alpha, uv, bottomThree, mix(violet, cyan, smoothstep(0.2, 0.75, uv.x)), pixel, 0.5);
-    addWave(color, alpha, uv, bottomFour, mix(blue, pink, smoothstep(0.3, 0.9, uv.x)), pixel, 0.42);
+    float topEdgeLight = edgeGlow(y, topA, pixel, 2.0) * topFadeA
+      + edgeGlow(y, topC, pixel, 2.2) * topFadeB * 0.65;
+    float bottomEdgeLight = edgeGlow(y, bottomA, pixel, 2.0) * bottomFadeA
+      + edgeGlow(y, bottomC, pixel, 2.2) * bottomFadeB * 0.72;
+    float topHalo = edgeGlow(y, topA, pixel, 24.0) * topFadeA;
+    float bottomHalo = edgeGlow(y, bottomA, pixel, 26.0) * bottomFadeA;
+    color += vec3(0.22, 0.045, 0.52) * topHalo * 0.23;
+    color += vec3(0.26, 0.055, 0.62) * bottomHalo * 0.2;
+    color += vec3(0.72, 0.32, 1.0) * topEdgeLight * 0.42;
+    color += vec3(0.78, 0.38, 1.0) * bottomEdgeLight * 0.48;
 
-    addWave(color, alpha, uv, topOne, mix(pink, cyan, smoothstep(0.35, 0.85, uv.x)), pixel, 0.8);
-    addWave(color, alpha, uv, topTwo, edgeColor, pixel, 0.66);
-    addWave(color, alpha, uv, topThree, mix(cyan, violet, smoothstep(0.15, 0.8, uv.x)), pixel, 0.48);
-    addWave(color, alpha, uv, topFour, mix(violet, pink, smoothstep(0.3, 0.9, uv.x)), pixel, 0.4);
-
-    gl_FragColor = vec4(color, alpha);
+    gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
   }
 `
@@ -85,7 +104,7 @@ export default function HeroWaveScene() {
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        alpha: true,
+        alpha: false,
         antialias: false,
         powerPreference: 'low-power',
       })
@@ -104,21 +123,23 @@ export default function HeroWaveScene() {
       },
       vertexShader,
       fragmentShader,
-      transparent: true,
+      transparent: false,
       depthWrite: false,
       toneMapped: false,
     })
     const geometry = new THREE.PlaneGeometry(2, 2)
     scene.add(new THREE.Mesh(geometry, material))
-    renderer.setClearColor(0x000000, 0)
+    renderer.setClearColor(0x050617, 1)
 
-    const clock = new THREE.Clock()
+    const timer = new THREE.Timer()
+    timer.connect(document)
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let inView = true
 
     const renderFrame = () => {
-      material.uniforms.uTime.value = clock.getElapsedTime()
+      timer.update()
+      material.uniforms.uTime.value = timer.getElapsed()
       renderer.render(scene, camera)
       if (!motionQuery.matches && inView && !document.hidden) {
         frame = window.requestAnimationFrame(renderFrame)
@@ -165,6 +186,7 @@ export default function HeroWaveScene() {
       visibilityObserver.disconnect()
       document.removeEventListener('visibilitychange', handleVisibility)
       motionQuery.removeEventListener('change', start)
+      timer.dispose()
       geometry.dispose()
       material.dispose()
       renderer.dispose()

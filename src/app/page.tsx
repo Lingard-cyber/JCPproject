@@ -1,6 +1,6 @@
 'use client'
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, useScroll } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
@@ -154,18 +154,21 @@ const socialGallery = [
   {
     shortcode: 'DQk5X_RgjM4',
     image: '/social/DQk5X_RgjM4.webp',
+    video: '/social/DQk5X_RgjM4.mp4',
     alt: 'Komunitas mengikuti kegiatan yoga bersama di ruang terbuka',
     caption: 'Bergerak dan bernapas bersama dalam kegiatan Komunitas Ayo Yoga.',
   },
   {
     shortcode: 'DQf-uuYgvBL',
     image: '/social/DQf-uuYgvBL.webp',
+    video: '/social/DQf-uuYgvBL.mp4',
     alt: 'Promosi Villa Laria di kawasan Parangtritis, Yogyakarta',
     caption: 'Suasana tenang dan hamparan hijau di Villa Laria, Parangtritis — Yogyakarta.',
   },
   {
     shortcode: 'ClBFxaIAgmv',
     image: '/social/ClBFxaIAgmv.webp',
+    video: '/social/ClBFxaIAgmv.mp4',
     alt: 'Suasana adegan film pendek di sebuah ruangan klasik',
     caption: 'Sepotong suasana dari produksi film pendek bersama North Production. 🎬',
   },
@@ -173,8 +176,8 @@ const socialGallery = [
 
 const aboutSlides = [
   {
-    title: 'RANGKAI',
-    description: 'Setiap produksi berawal dari cerita dan tujuan yang jelas. Kami merangkai arah visual bersama Anda sejak awal.',
+    title: 'RANCANG',
+    description: 'Setiap produksi berawal dari cerita dan tujuan yang jelas. Kami merancang arah visual bersama Anda sejak awal.',
     cardTitle: 'Perjalanan Kolaboratif',
     cardDescription: 'Proses kreatif yang terbuka, terarah, dan melibatkan ide dari awal.',
     icon: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3a4.5 4.5 0 0 1 4.5 4.5V20M16 5.2a3 3 0 0 1 0 5.7m2 3.4a4.5 4.5 0 0 1 3 4.2V20" /></>,
@@ -189,7 +192,7 @@ const aboutSlides = [
     art: <><path d="M14 29h19l8-12h28l8 12h17a6 6 0 0 1 6 6v32a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V35a6 6 0 0 1 6-6Z" /><circle cx="53" cy="49" r="15" /><circle cx="53" cy="49" r="6" /><path d="M79 39h8M15 37h9" /></>,
   },
   {
-    title: 'GERAKKAN',
+    title: 'HIDUPKAN',
     description: 'Hasil akhirnya adalah visual yang membantu brand lebih mudah terhubung dengan audiensnya.',
     cardTitle: 'Dampak Nyata',
     cardDescription: 'Karya visual yang tidak hanya menarik, tapi juga memberi hasil terukur.',
@@ -210,10 +213,12 @@ const marqueeItems = [
 export default function NorthProductionPage() {
   const rm = useReducedMotion()
   const socialTrackRef = useRef<HTMLDivElement>(null)
+  const { scrollXProgress: socialScrollProgress } = useScroll({ container: socialTrackRef })
   const [isSocialPaused, setIsSocialPaused] = useState(false)
   const [activeAboutStep, setActiveAboutStep] = useState(0)
   const [isAboutHovered, setIsAboutHovered] = useState(false)
   const [isAboutFocused, setIsAboutFocused] = useState(false)
+  const [selectedService, setSelectedService] = useState<string | null>(null)
 
   const scrollSocial = useCallback((direction: -1 | 1) => {
     const track = socialTrackRef.current
@@ -231,6 +236,58 @@ export default function NorthProductionPage() {
     const timer = window.setInterval(() => scrollSocial(1), 3000)
     return () => window.clearInterval(timer)
   }, [isSocialPaused, rm, scrollSocial])
+
+  useEffect(() => {
+    const track = socialTrackRef.current
+    if (!track || rm) return
+
+    const videos = Array.from(track.querySelectorAll<HTMLVideoElement>('.np-social-post-image video'))
+    if (!videos.length) return
+
+    const playVisibleVideo = (video: HTMLVideoElement) => {
+      if (document.hidden) return
+      void video.play().catch(() => {})
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target.querySelector<HTMLVideoElement>('video')
+        if (!video) return
+        const card = entry.target as HTMLElement
+
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          card.dataset.visible = 'true'
+          playVisibleVideo(video)
+        } else {
+          card.dataset.visible = 'false'
+          video.pause()
+        }
+      })
+    }, {
+      root: track,
+      threshold: [0, 0.6, 1],
+    })
+
+    track.querySelectorAll<HTMLElement>('.np-social-post').forEach((card) => observer.observe(card))
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        videos.forEach((video) => video.pause())
+      } else {
+        videos.forEach((video) => {
+          const card = video.closest<HTMLElement>('.np-social-post')
+          if (card && card.dataset.visible === 'true') playVisibleVideo(video)
+        })
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      observer.disconnect()
+      videos.forEach((video) => video.pause())
+    }
+  }, [rm])
 
   useEffect(() => {
     if (rm || isAboutHovered || isAboutFocused) return
@@ -263,14 +320,6 @@ export default function NorthProductionPage() {
 
         {/* ════════ HERO ════════ */}
         <section className="np-hero" id="top" aria-label="North Production hero">
-          <img
-            className="np-hero-background"
-            src="/hero-studio-background.png"
-            alt=""
-            width={1673}
-            height={940}
-            fetchPriority="high"
-          />
           <HeroWaveScene />
           <div className="np-hero-body">
             {/* Eyebrow */}
@@ -285,8 +334,7 @@ export default function NorthProductionPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             >
-              NORTH<br />
-              <em>PRO</em>DUCTION
+              <span className="np-hero-title-line">NORTH <em><span className="np-hero-title-accent">PRO</span>DUCTION</em></span>
             </motion.h1>
 
             {/* Bottom row */}
@@ -342,7 +390,20 @@ export default function NorthProductionPage() {
 
           <motion.div className="np-services-grid" {...fade}>
             {services.map(svc => (
-              <article className="np-svc-card" key={svc.num} tabIndex={0}>
+              <article
+                className={`np-svc-card${selectedService === svc.num ? ' is-active' : ''}`}
+                key={svc.num}
+                role="button"
+                tabIndex={0}
+                aria-pressed={selectedService === svc.num}
+                onClick={() => setSelectedService(current => current === svc.num ? null : svc.num)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setSelectedService(current => current === svc.num ? null : svc.num)
+                  }
+                }}
+              >
                 <span className="np-svc-num">{svc.num}</span>
                 {svc.icon}
                 <div>
@@ -535,9 +596,24 @@ export default function NorthProductionPage() {
                 viewport={{ root: socialTrackRef, once: true, amount: 0.25 }}
                 transition={{ duration: rm ? 0 : 0.45, delay: rm ? 0 : index * 0.035, ease: 'easeOut' }}
               >
-                    <a className="np-social-post-image" href={`https://www.instagram.com/p/${post.shortcode}/`} target="_blank" rel="noreferrer" aria-label={`Buka postingan Instagram: ${post.caption}`}>
-                      <img src={post.image} alt={post.alt} loading="lazy" />
-                    </a>
+                    <div className="np-social-post-image">
+                      {post.video ? (
+                        <video
+                          src={post.video}
+                          poster={post.image}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={`Putar video: ${post.caption}`}
+                        />
+                      ) : (
+                        <a href={`https://www.instagram.com/p/${post.shortcode}/`} target="_blank" rel="noreferrer" aria-label={`Buka postingan Instagram: ${post.caption}`}>
+                          <img src={post.image} alt={post.alt} loading="lazy" />
+                        </a>
+                      )}
+                    </div>
                     <div className="np-social-post-details">
                       <div className="np-social-post-actions" aria-hidden="true">
                         <span>
@@ -552,6 +628,9 @@ export default function NorthProductionPage() {
                     </div>
               </motion.article>
             ))}
+          </div>
+          <div className="np-social-progress" aria-hidden="true">
+            <motion.div className="np-social-progress-fill" style={{ scaleX: socialScrollProgress }} />
           </div>
           <div className="np-social-rule" aria-hidden="true" />
         </section>
