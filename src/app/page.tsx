@@ -14,7 +14,7 @@ const services = [
   {
     num: '01',
     name: 'Foto Produk',
-    detail: 'Visual produk yang tajam, bersih, dan bercerita — untuk e-commerce, katalog, dan iklan digital.',
+    detail: 'Visual produk yang tajam, bersih, dan bercerita, untuk e-commerce, katalog, dan iklan digital.',
     icon: (
       <svg viewBox="0 0 44 44" fill="none" className="np-svc-icon" aria-hidden="true">
         <rect x="6" y="10" width="32" height="24" rx="3" stroke="currentColor" strokeWidth="1.5"/>
@@ -27,7 +27,7 @@ const services = [
   {
     num: '02',
     name: 'Foto & Video Event',
-    detail: 'Dokumentasi acara korporat, konser, seminar, dan wedding — tangkap setiap momen penting.',
+    detail: 'Dokumentasi acara korporat, konser, seminar, dan wedding, menangkap setiap momen penting.',
     icon: (
       <svg viewBox="0 0 44 44" fill="none" className="np-svc-icon" aria-hidden="true">
         <rect x="6" y="13" width="22" height="18" rx="2" stroke="currentColor" strokeWidth="1.5"/>
@@ -126,7 +126,7 @@ const works = [
   },
 ]
 
-const socialGallery = [
+const socialGallery: { shortcode: string; image: string; video?: string; alt: string; caption: string }[] = [
   {
     shortcode: 'DQd7UgJk8ea',
     image: '/social/DQd7UgJk8ea.webp',
@@ -163,7 +163,7 @@ const socialGallery = [
     image: '/social/DQf-uuYgvBL.webp',
     video: '/social/DQf-uuYgvBL.mp4',
     alt: 'Promosi Villa Laria di kawasan Parangtritis, Yogyakarta',
-    caption: 'Suasana tenang dan hamparan hijau di Villa Laria, Parangtritis — Yogyakarta.',
+    caption: 'Suasana tenang dan hamparan hijau di Villa Laria, Parangtritis, Yogyakarta.',
   },
   {
     shortcode: 'ClBFxaIAgmv',
@@ -373,6 +373,53 @@ export default function NorthProductionPage() {
           </div>
         </section>
 
+        </div>
+
+        {/* ════════ WORK / PORTFOLIO ════════ */}
+        <section className="np-work" id="work">
+          <div className="np-work-heading">
+            <div>
+              <p className="np-work-gallery-label">Karya Pilihan</p>
+              <h2 className="np-work-title">Selected <em>Work</em></h2>
+            </div>
+            <a className="np-work-instagram" href="https://www.instagram.com/north.production/" target="_blank" rel="noreferrer">
+              Lihat semua di Instagram <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <div className="np-work-grid" role="list" aria-label="Karya pilihan North Production">
+            {works.map(w => (
+              <article className={`np-work-card np-work-card-${w.id}`} key={w.id} role="listitem">
+                <div className="np-work-card-image">
+                  {w.src ? (
+                    <motion.img
+                      src={w.src}
+                      alt={w.alt}
+                      width={1400}
+                      height={1000}
+                      loading="lazy"
+                      initial={rm ? false : { opacity: 0, scale: 1.035 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      whileHover={rm ? undefined : { scale: 1.025 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: rm ? 0 : 0.45, delay: rm ? 0 : Number(w.num) * 0.035, ease: 'easeOut' }}
+                    />
+                  ) : (
+                    <div className="np-work-placeholder" role="img" aria-label="Foto karya asli belum tersedia">
+                      [FOTO KARYA ASLI]
+                    </div>
+                  )}
+                  <span className="np-work-card-num">{w.num}</span>
+                  <div className="np-work-card-info">
+                    <p className="np-work-card-type">{w.type}</p>
+                    <h3 className="np-work-card-title">{w.title}</h3>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         {/* ════════ SERVICES ════════ */}
         <section className="np-services" id="layanan">
           <div className="np-services-header">
@@ -420,7 +467,6 @@ export default function NorthProductionPage() {
             </svg>
           </div>
         </section>
-        </div>
 
         {/* ════════ PHILOSOPHY / ABOUT ════════ */}
         <motion.section
@@ -519,43 +565,6 @@ export default function NorthProductionPage() {
           </div>
         </motion.section>
 
-        {/* ════════ WORK / PORTFOLIO ════════ */}
-        <section className="np-work" id="work">
-          <div className="np-work-heading">
-            <div>
-              <p className="np-work-gallery-label">Karya Pilihan</p>
-              <h2 className="np-work-title">Selected <em>Work</em></h2>
-            </div>
-            <a className="np-work-instagram" href="https://www.instagram.com/north.production/" target="_blank" rel="noreferrer">
-              Lihat semua di Instagram <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-
-          <div className="np-work-grid" role="list" aria-label="Karya pilihan North Production">
-            {works.map(w => (
-              <article className={`np-work-card np-work-card-${w.id}`} key={w.id} role="listitem">
-                <div className="np-work-card-image">
-                  <motion.img
-                    src={w.src}
-                    alt={w.alt}
-                    loading="lazy"
-                    initial={rm ? false : { opacity: 0, scale: 1.035 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    whileHover={rm ? undefined : { scale: 1.025 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: rm ? 0 : 0.45, delay: rm ? 0 : Number(w.num) * 0.035, ease: 'easeOut' }}
-                  />
-                  <span className="np-work-card-num">{w.num}</span>
-                  <div className="np-work-card-info">
-                    <p className="np-work-card-type">{w.type}</p>
-                    <h3 className="np-work-card-title">{w.title}</h3>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         {/* ════════ SOCIAL ════════ */}
         <section className="np-social" id="ikuti-kami" aria-label="Instagram North Production">
           <div className="np-social-gallery-heading">
@@ -610,7 +619,7 @@ export default function NorthProductionPage() {
                         />
                       ) : (
                         <a href={`https://www.instagram.com/p/${post.shortcode}/`} target="_blank" rel="noreferrer" aria-label={`Buka postingan Instagram: ${post.caption}`}>
-                          <img src={post.image} alt={post.alt} loading="lazy" />
+                          <img src={post.image} alt={post.alt} width={920} height={520} loading="lazy" />
                         </a>
                       )}
                     </div>

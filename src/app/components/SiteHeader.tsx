@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Link from './SiteLink'
 import { productionServices } from '../layanan/services'
 import { priceCategories } from '../harga/packages'
@@ -28,21 +28,24 @@ const dropdowns = [
   {
     label: 'Contoh foto dan video',
     href: '/contoh-foto-video',
-    items: [
-      ...workSamples.map(sample => ({ label: sample.label, href: `/contoh-foto-video/${sample.slug}` })),
-    ],
+    items: workSamples.map(sample => ({ label: sample.label, href: `/contoh-foto-video/${sample.slug}` })),
   },
 ]
+
+type SiteHeaderProps = {
+  variant?: 'default' | 'editorial'
+}
 
 function ChevronDown() {
   return <svg className="nav-chevron" viewBox="0 0 12 8" fill="none" aria-hidden="true"><path d="m1 1 5 5 5-5" stroke="currentColor" strokeWidth="1.5" /></svg>
 }
 
-export default function SiteHeader() {
+export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
   const pathname = usePathname()
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
     let frame = 0
@@ -124,9 +127,10 @@ export default function SiteHeader() {
   const toggleDropdown = (label: string) => {
     setOpenDropdown(current => current === label ? null : label)
   }
+  const isActivePath = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   return <>
-    <header className={`np-nav${scrolled ? ' is-scrolled' : ''}`}>
+    <header className={`np-nav${scrolled ? ' is-scrolled' : ''}${variant === 'editorial' ? ' is-editorial' : ''}`}>
       <Link href="/" className="nav-brand" aria-label="North Production, ke beranda">
         <img className="nav-brand-logo" src="/north-production-logo.png" alt="" />
         <span className="nav-brand-title">NORTH PRODUCTION</span>
@@ -134,21 +138,45 @@ export default function SiteHeader() {
 
       <nav className="nav-links" aria-label="Navigasi utama">
         <Link href="/" className={pathname === '/' ? 'is-active' : undefined} aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpenDropdown(null)}>Home</Link>
-        {dropdowns.map(dropdown => <div className={`nav-dropdown-wrap${openDropdown === dropdown.label ? ' is-open' : ''}`} key={dropdown.label}>
-          <button
-            type="button"
-            className={pathname === dropdown.href || pathname.startsWith(`${dropdown.href}/`) ? 'is-active' : undefined}
-            aria-expanded={openDropdown === dropdown.label}
-            onClick={() => toggleDropdown(dropdown.label)}
+        {dropdowns.map(dropdown => {
+          const isActive = isActivePath(dropdown.href)
+          return <div
+            className={`nav-dropdown-wrap${openDropdown === dropdown.label ? ' is-open' : ''}`}
+            key={dropdown.label}
+            onMouseEnter={() => setOpenDropdown(dropdown.label)}
+            onMouseLeave={() => setOpenDropdown(current => current === dropdown.label ? null : current)}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setOpenDropdown(current => current === dropdown.label ? null : current)
+              }
+            }}
           >
-            {dropdown.label}<ChevronDown />
-          </button>
-          {openDropdown === dropdown.label && <div className="nav-drop-panel">
-            {dropdown.items.map(item => item.href.startsWith('https://wa.me/')
-              ? <a href={item.href} key={item.href} target="_blank" rel="noreferrer" onClick={() => setOpenDropdown(null)}>{item.label}</a>
-              : <Link href={item.href} key={item.href} onClick={() => setOpenDropdown(null)}>{item.label}</Link>)}
-          </div>}
-        </div>)}
+            <button
+              type="button"
+              className={isActive ? 'is-active' : undefined}
+              aria-expanded={openDropdown === dropdown.label}
+              onClick={event => {
+                if (event.detail === 0) toggleDropdown(dropdown.label)
+                else setOpenDropdown(dropdown.label)
+              }}
+            >
+              {dropdown.label}<ChevronDown />
+            </button>
+            <AnimatePresence>
+              {openDropdown === dropdown.label && <motion.div
+                className="nav-drop-panel"
+                initial={reduceMotion ? false : { opacity: 0, y: 7 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 5 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
+              >
+                {dropdown.items.map(item => item.href.startsWith('https://wa.me/')
+                  ? <a href={item.href} key={item.href} target="_blank" rel="noreferrer" onClick={() => setOpenDropdown(null)}>{item.label}</a>
+                  : <Link href={item.href} key={item.href} className={isActivePath(item.href) ? 'is-active' : undefined} aria-current={isActivePath(item.href) ? 'page' : undefined} onClick={() => setOpenDropdown(null)}>{item.label}</Link>)}
+              </motion.div>}
+            </AnimatePresence>
+          </div>
+        })}
       </nav>
 
       <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} className="nav-contact" target="_blank" rel="noreferrer" onClick={() => setOpenDropdown(null)}>Kontak</a>
@@ -180,22 +208,26 @@ export default function SiteHeader() {
         <span className="menu-kicker">North Production · Navigasi</span>
         <div className="menu-page-links">
           <Link href="/" onClick={closeMobileMenu}><span className="menu-link-number">01</span><span>Home</span></Link>
-          {dropdowns.map((dropdown, index) => <div className={`menu-dropdown${openDropdown === dropdown.label ? ' is-open' : ''}`} key={dropdown.label}>
-            <button
-              type="button"
-              aria-expanded={openDropdown === dropdown.label}
-              onClick={() => toggleDropdown(dropdown.label)}
-            >
-              <span className="menu-link-number">0{index + 2}</span>
-              <span>{dropdown.label}</span>
-              <ChevronDown />
-            </button>
-            {openDropdown === dropdown.label && <div className="menu-sub-links">
-              {dropdown.items.map(item => item.href.startsWith('https://wa.me/')
-              ? <a href={item.href} key={item.href} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}>{item.label}</a>
-              : <Link href={item.href} key={item.href} onClick={closeMobileMenu}>{item.label}</Link>)}
-            </div>}
-          </div>)}
+          {dropdowns.map((dropdown, index) => {
+            const isActive = isActivePath(dropdown.href)
+            return <div className={`menu-dropdown${openDropdown === dropdown.label ? ' is-open' : ''}`} key={dropdown.label}>
+              <button
+                type="button"
+                className={isActive ? 'is-active' : undefined}
+                aria-expanded={openDropdown === dropdown.label}
+                onClick={() => toggleDropdown(dropdown.label)}
+              >
+                <span className="menu-link-number">0{index + 2}</span>
+                <span>{dropdown.label}</span>
+                <ChevronDown />
+              </button>
+              {openDropdown === dropdown.label && <div className="menu-sub-links">
+                {dropdown.items.map(item => item.href.startsWith('https://wa.me/')
+                  ? <a href={item.href} key={item.href} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}>{item.label}</a>
+                  : <Link href={item.href} key={item.href} className={isActivePath(item.href) ? 'is-active' : undefined} aria-current={isActivePath(item.href) ? 'page' : undefined} onClick={closeMobileMenu}>{item.label}</Link>)}
+              </div>}
+            </div>
+          })}
           <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}><span className="menu-link-number">05</span><span>Kontak</span></a>
         </div>
         <a className="menu-contact-link" href={whatsappLink('Halo, saya ingin memulai proyek bersama North Production.')} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}>Mulai Proyek</a>

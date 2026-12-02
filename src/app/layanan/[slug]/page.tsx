@@ -5,27 +5,9 @@ import SiteFooter from '../../components/SiteFooter'
 import SiteHeader from '../../components/SiteHeader'
 import { whatsappLink } from '../../contact'
 import { productionServices } from '../services'
+import ProductServiceExperience from '../../components/ProductServiceExperience'
 
 type ServicePageProps = { params: Promise<{ slug: string }> }
-
-const productionSteps = [
-  {
-    title: 'Diskusi kebutuhan',
-    description: 'Bahas tujuan, kanal publikasi, jadwal, dan hasil yang diperlukan untuk proyek Anda.',
-  },
-  {
-    title: 'Rencana produksi',
-    description: 'Sepakati konsep, ruang lingkup, format, dan kebutuhan teknis sebelum hari produksi.',
-  },
-  {
-    title: 'Hari produksi',
-    description: 'Tim menjalankan sesi foto atau video sesuai rencana dan kebutuhan layanan.',
-  },
-  {
-    title: 'Penyuntingan dan serah terima',
-    description: 'Materi dipilih dan disunting, lalu diserahkan dalam format yang sudah disepakati.',
-  },
-]
 
 export function generateStaticParams() {
   return productionServices.map(service => ({ slug: service.slug }))
@@ -47,18 +29,18 @@ export default async function ServicePage({ params }: ServicePageProps) {
   if (serviceIndex < 0) notFound()
 
   const service = productionServices[serviceIndex]
-  const otherServices = service.relatedSlugs
-    .map(relatedSlug => productionServices.find(item => item.slug === relatedSlug))
-    .filter((item): item is (typeof productionServices)[number] => Boolean(item))
 
   return <>
     <a className="skip-link" href="#main">Lewati ke konten utama</a>
     <SiteHeader />
-    <main id="main" className="service-detail-page">
+    <main id="main" className={`service-detail-page${service.slug === 'foto-produk' ? ' reference-page' : ''}`}>
+      {service.slug === 'foto-produk' ? (
+        <ProductServiceExperience service={service} serviceIndex={serviceIndex} />
+      ) : <>
       <section className="service-detail-hero">
         <div className="service-detail-copy">
           <nav className="service-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/layanan">Layanan</Link><span aria-hidden="true">/</span><span aria-current="page">{service.name}</span>
+            <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/layanan/foto-produk">Layanan</Link><span aria-hidden="true">/</span><span aria-current="page">{service.name}</span>
           </nav>
           <p className="np-section-tag">Layanan 0{serviceIndex + 1}</p>
           <h1>{service.name}</h1>
@@ -87,18 +69,18 @@ export default async function ServicePage({ params }: ServicePageProps) {
           <p className="service-detail-note">
             Setiap proyek dibahas berdasarkan tujuan, lokasi, jadwal, dan hasil akhir yang Anda butuhkan.
           </p>
-          <Link href="/harga" className="service-text-link">Lihat ruang lingkup penawaran</Link>
+          <a href={whatsappLink(`Halo, saya ingin meminta penawaran untuk ${service.name}.`)} className="service-text-link" target="_blank" rel="noreferrer">Minta penawaran</a>
         </div>
       </section>
 
       <section className="service-process" aria-labelledby="service-process-title">
         <div className="service-process-intro">
           <p className="np-section-tag">Alur produksi</p>
-          <h2 id="service-process-title">Dari kebutuhan awal sampai hasil siap digunakan.</h2>
-          <p>Setiap tahap dibahas bersama agar proses dan hasilnya sesuai dengan kebutuhan proyek.</p>
+          <h2 id="service-process-title">Tahap kerja untuk {service.name}.</h2>
+          <p>Alur ini disesuaikan dengan kebutuhan layanan dan dibahas bersama sebelum produksi dimulai.</p>
         </div>
         <ol className="service-process-list">
-          {productionSteps.map((step, index) => (
+          {service.timeline.map((step, index) => (
             <li className="service-process-step" key={step.title}>
               <span className="service-process-number" aria-hidden="true">0{index + 1}</span>
               <div>
@@ -110,27 +92,14 @@ export default async function ServicePage({ params }: ServicePageProps) {
         </ol>
       </section>
 
-      <section className="service-detail-more">
-        <div className="service-more-heading">
-          <div><p className="np-section-tag">Layanan lainnya</p><h2>Jelajahi layanan kami</h2></div>
-          <Link href="/layanan">Semua layanan</Link>
-        </div>
-        <div className="service-more-grid">
-          {otherServices.map(item => <Link href={`/layanan/${item.slug}`} className="service-more-card" key={item.slug}>
-            <span>0{productionServices.findIndex(serviceItem => serviceItem.slug === item.slug) + 1}</span>
-            <h3>{item.name}</h3>
-            <p>{item.summary}</p>
-          </Link>)}
-        </div>
-      </section>
-
       <section className="service-detail-cta">
         <p className="np-section-tag">North Production · Yogyakarta</p>
         <h2>{service.ctaTitle}</h2>
         <p>Ceritakan kebutuhan, jadwal, dan tujuan visual Anda kepada tim kami.</p>
         <a href={whatsappLink(`Halo, saya ingin memulai proyek ${service.name} bersama North Production.`)} className="np-btn-primary" target="_blank" rel="noreferrer">Mulai diskusi</a>
       </section>
+      </>}
     </main>
-    <SiteFooter />
+    <SiteFooter variant={service.slug === 'foto-produk' ? 'editorial' : 'default'} />
   </>
 }

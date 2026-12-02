@@ -30,7 +30,7 @@ export const priceCategories: PriceCategory[] = [
       { tier: 'Tier 02', name: 'Comprehensive Coverage', badge: 'Paling direkomendasikan', description: 'Dokumentasi menyeluruh untuk rangkaian acara dan kebutuhan publikasi.', features: ['Fotografi dan sinematografi', 'Liputan beberapa sesi acara', 'Video highlight dan foto pilihan', 'Pengiriman file digital'], action: 'Pilih cakupan ini' },
       { tier: 'Tier 03', name: 'Festival & Commercial', description: 'Produksi skala besar dengan beberapa titik liputan dan kebutuhan output khusus.', features: ['Multi-kamera dan kru tambahan', 'Liputan beberapa area', 'Format hasil untuk berbagai kanal', 'Koordinasi produksi khusus'], action: 'Diskusikan proyek besar' },
     ],
-    image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=85',
+    image: '/references/harga-event-confetti.jpg',
     imageAlt: 'Panggung acara dengan pencahayaan warna-warni',
   },
   {

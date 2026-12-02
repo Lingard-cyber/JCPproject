@@ -25,7 +25,7 @@ export const workSamples: WorkSample[] = [
     ],
     facts: [{ label: 'Standar', value: 'Medium Format 4K/8K' }, { label: 'Lighting', value: 'High-Fashion Studio Setup' }, { label: 'Color grade', value: 'Editorial Color Chemistry' }],
     relatedSlugs: ['produksi-video', 'dokumentasi-event', 'visual-produk'],
-    src: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1400&q=85',
+    src: '/references/portrait-editorial.jpg',
     alt: 'Portrait editorial dengan pencahayaan natural',
   },
   {

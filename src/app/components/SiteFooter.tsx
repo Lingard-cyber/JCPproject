@@ -3,10 +3,14 @@ import GradientWaves from './GradientWaves'
 import { whatsappLink } from '../contact'
 import { productionServices } from '../layanan/services'
 
-export default function SiteFooter() {
-  return <footer className="np-footer">
+type SiteFooterProps = {
+  variant?: 'default' | 'editorial'
+}
+
+export default function SiteFooter({ variant = 'default' }: SiteFooterProps) {
+  return <footer className={`np-footer${variant === 'editorial' ? ' np-footer-editorial' : ''}`}>
     <div className="np-footer-scene">
-      <div className="np-footer-waves" aria-hidden="true">
+      {variant === 'default' && <div className="np-footer-waves" aria-hidden="true">
         <GradientWaves
           className="np-footer-waves-canvas"
           horizonColor="#A855F7"
@@ -22,7 +26,7 @@ export default function SiteFooter() {
           intro
           mouseInteraction
         />
-      </div>
+      </div>}
       <div className="np-footer-frame">
         <div className="np-footer-topline">
           <Link className="np-footer-logo-link" href="/" aria-label="North Production — beranda">
@@ -40,9 +44,6 @@ export default function SiteFooter() {
           <div className="np-footer-col">
             <h2 className="np-footer-col-title">Jelajahi</h2>
             <Link href="/">Beranda</Link>
-            <Link href="/layanan">Layanan</Link>
-            <Link href="/harga">Daftar Harga</Link>
-            <Link href="/contoh-foto-video">Contoh Foto &amp; Video</Link>
             <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} target="_blank" rel="noreferrer">Kontak</a>
           </div>
           <div className="np-footer-col">

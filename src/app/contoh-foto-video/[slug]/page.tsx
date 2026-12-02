@@ -5,6 +5,8 @@ import SiteFooter from '../../components/SiteFooter'
 import SiteHeader from '../../components/SiteHeader'
 import { whatsappLink } from '../../contact'
 import { workSamples } from '../samples'
+import SampleViewer from '../../components/SampleViewer'
+import PortfolioApproach from '../../components/PortfolioApproach'
 
 type SamplePageProps = { params: Promise<{ slug: string }> }
 
@@ -33,11 +35,11 @@ export default async function SamplePage({ params }: SamplePageProps) {
   return <>
     <a className="skip-link" href="#main">Lewati ke konten utama</a>
     <SiteHeader />
-    <main id="main" className="service-detail-page portfolio-detail-page">
+    <main id="main" className="service-detail-page portfolio-detail-page reference-page">
       <section className="service-detail-hero">
         <div className="service-detail-copy">
           <nav className="service-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/contoh-foto-video">Portofolio</Link><span aria-hidden="true">/</span><span aria-current="page">{sample.label}</span>
+            <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{sample.label}</span>
           </nav>
           <p className="np-section-tag">Contoh foto dan video · 0{sampleIndex + 1}</p>
           <h1>{sample.title}</h1>
@@ -50,40 +52,16 @@ export default async function SamplePage({ params }: SamplePageProps) {
             {sample.facts.map(fact => <div className="portfolio-fact" key={fact.label}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
           </div>
         </div>
-        <div className="service-detail-image">
-          <img src={sample.src} alt={sample.alt} />
-          <span>{sample.label}</span>
-        </div>
+        <SampleViewer src={sample.src} alt={sample.alt} label={sample.label} />
       </section>
-      <section className="portfolio-approach-section" id="pendekatan-visual">
-        <div className="portfolio-approach-intro">
-          <p className="np-section-tag">Pendekatan visual</p>
-          <h2>Setiap karya mengikuti tujuan dan karakter brand.</h2>
-          <p>{sample.context}</p>
-          <Link href="/layanan" className="service-text-link">Lihat alur layanan produksi <span aria-hidden="true">↗</span></Link>
-        </div>
-        <div className="portfolio-detail-list">
-          <p className="np-section-tag">Elemen yang dapat disesuaikan</p>
-          {sample.details.map((detail, index) => <article className="portfolio-detail-card" key={detail.title}>
-            <span className="factor-timeline-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <rect x="4.5" y="5" width="15" height="14" rx="2" />
-                <path d="M4.5 9h15M9 9v10" />
-                <circle cx="7" cy="7" r=".65" fill="currentColor" stroke="none" />
-              </svg>
-              <span>0{index + 1}</span>
-            </span>
-            <div><h3>{detail.title}</h3><p>{detail.description}</p><ul>{detail.tags.map(tag => <li key={tag}>{tag}</li>)}</ul></div>
-          </article>)}
-        </div>
-      </section>
+      <PortfolioApproach sample={sample} />
       <section className="service-detail-more">
         <div className="service-more-heading">
           <div><p className="np-section-tag">Pilihan visual lain</p><h2>Jelajahi portofolio</h2></div>
-          <Link href="/contoh-foto-video">Semua contoh</Link>
         </div>
         <div className="service-more-grid">
           {relatedSamples.map(item => <Link href={`/contoh-foto-video/${item.slug}`} className="portfolio-related-card" key={item.slug}>
+            <img src={item.src} alt="" aria-hidden="true" width={736} height={920} loading="lazy" />
             <span>{item.label}</span><h3>{item.title}</h3><p>{item.description}</p><span className="portfolio-related-link">Lihat portofolio <span aria-hidden="true">↗</span></span>
           </Link>)}
         </div>
@@ -92,9 +70,9 @@ export default async function SamplePage({ params }: SamplePageProps) {
         <p className="np-section-tag">North Production · Yogyakarta &amp; nationwide</p>
         <h2>Diskusikan kebutuhan visual Anda.</h2>
         <p>Bagikan jenis proyek, timeline, dan hasil akhir yang Anda butuhkan. Kami siap berkolaborasi menghadirkan visual yang berkarakter kuat dan berdampak.</p>
-        <div><a href={whatsappLink('Halo, saya ingin berdiskusi tentang kebutuhan visual bersama North Production.')} className="np-btn-primary" target="_blank" rel="noreferrer">Hubungi kami sekarang <span aria-hidden="true">↗</span></a><Link href="/harga" className="portfolio-whatsapp-link">Lihat daftar harga</Link></div>
+        <a href={whatsappLink('Halo, saya ingin berdiskusi tentang kebutuhan visual bersama North Production.')} className="np-btn-primary" target="_blank" rel="noreferrer">Hubungi kami sekarang <span aria-hidden="true">↗</span></a>
       </section>
     </main>
-    <SiteFooter />
+    <SiteFooter variant="editorial" />
   </>
 }

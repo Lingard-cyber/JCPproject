@@ -1,29 +1,17 @@
 import Link from './SiteLink'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
-import { productionServices } from '../layanan/services'
 import { priceCategories } from '../harga/packages'
-import { workSamples } from '../contoh-foto-video/samples'
 import { whatsappLink } from '../contact'
 
 
-type PageKind = 'layanan' | 'harga' | 'contoh'
+type PageKind = 'harga'
 
 const pageCopy: Record<PageKind, { eyebrow: string; title: string; description: string }> = {
-  layanan: {
-    eyebrow: 'Layanan produksi',
-    title: 'Foto dan video untuk kebutuhan bisnis Anda.',
-    description: 'Pilih layanan dan lihat cakupannya. Format, jadwal, dan kebutuhan produksi dibahas bersama tim North Production.',
-  },
   harga: {
     eyebrow: 'Ruang lingkup produksi',
     title: 'Rencana produksi disesuaikan dengan kebutuhan proyek.',
     description: 'Biaya bergantung pada durasi, lokasi, jumlah kru, perlengkapan, serta hasil akhir yang dibutuhkan. Ceritakan kebutuhan Anda untuk mendapat penawaran yang sesuai.',
-  },
-  contoh: {
-    eyebrow: 'Contoh foto dan video',
-    title: 'Beragam format, satu cerita visual yang kuat.',
-    description: 'Lihat beberapa contoh pendekatan untuk portrait, event, produk, dan produksi komersial. Hasil setiap proyek disesuaikan dengan brief dan karakter brand.',
   },
 }
 
@@ -42,33 +30,12 @@ export default function InfoPage({ kind }: { kind: PageKind }) {
         </div>
       </section>
 
-      {kind === 'layanan' && <section className="info-section">
-        <div className="info-section-heading"><p className="np-section-tag">Ruang lingkup</p><h2>Layanan produksi</h2></div>
-        <div className="info-service-grid">
-          {productionServices.map((service, index) => <Link className="info-service" href={`/layanan/${service.slug}`} key={service.slug}>
-            <span className="info-service-topline"><span className="info-number">0{index + 1}</span><span className="info-service-category">{service.eyebrow}</span></span>
-            <h3>{service.name}</h3><p>{service.summary}</p>
-            <span className="info-service-link">Lihat detail <span aria-hidden="true">↗</span></span>
-          </Link>)}
-        </div>
-      </section>}
-
       {kind === 'harga' && <section className="info-section">
         <div className="info-section-heading"><p className="np-section-tag">Estimasi dan penawaran</p><h2>Mulai dari kebutuhan Anda</h2></div>
         <div className="info-price-grid">
           {priceCategories.map(category => <Link className="info-price-card" href={`/harga/${category.slug}`} key={category.slug}>
             <p className="np-section-tag">{category.name}</p><p>{category.summary}</p>
             <span className="info-service-link">Lihat detail harga</span>
-          </Link>)}
-        </div>
-      </section>}
-
-      {kind === 'contoh' && <section className="info-section">
-        <div className="info-section-heading"><p className="np-section-tag">Pilihan visual</p><h2>Foto & video</h2></div>
-        <div className="info-sample-grid">
-          {workSamples.map((sample, index) => <Link href={`/contoh-foto-video/${sample.slug}`} className={`info-sample info-sample-${index + 1}`} key={sample.slug} aria-label={`Lihat contoh ${sample.label}`}>
-            <img src={sample.src} alt={sample.alt} loading="lazy" />
-            <span className="info-sample-caption">{sample.label}</span>
           </Link>)}
         </div>
       </section>}
