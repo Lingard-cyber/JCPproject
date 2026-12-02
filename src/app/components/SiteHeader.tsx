@@ -33,7 +33,7 @@ const dropdowns = [
 ]
 
 type SiteHeaderProps = {
-  variant?: 'default' | 'editorial'
+  variant?: 'default' | 'editorial' | 'dark-glass'
 }
 
 function ChevronDown() {
@@ -57,6 +57,11 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
 
         const nav = document.querySelector<HTMLElement>('.np-nav')
         if (!nav) return
+        if (variant === 'dark-glass') {
+          nav.style.setProperty('--nav-surface-rgb', '16, 24, 32')
+          nav.dataset.theme = 'dark'
+          return
+        }
         const sampleY = Math.min(nav.offsetHeight / 2, window.innerHeight - 1)
         const sections = document.querySelectorAll<HTMLElement>('#main > section, #main > div, #main > article')
         let section: HTMLElement | null = null
@@ -118,7 +123,7 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
       window.removeEventListener('keydown', closeOnEscape)
       document.removeEventListener('pointerdown', closeOnOutsideClick)
     }
-  }, [])
+  }, [variant])
 
   const closeMobileMenu = () => {
     setMobileOpen(false)
@@ -130,7 +135,7 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
   const isActivePath = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   return <>
-    <header className={`np-nav${scrolled ? ' is-scrolled' : ''}${variant === 'editorial' ? ' is-editorial' : ''}`}>
+    <header className={`np-nav${scrolled ? ' is-scrolled' : ''}${variant === 'editorial' ? ' is-editorial' : ''}${variant === 'dark-glass' ? ' is-dark-glass' : ''}`}>
       <Link href="/" className="nav-brand" aria-label="North Production, ke beranda">
         <img className="nav-brand-logo" src="/north-production-logo.png" alt="" />
         <span className="nav-brand-title">NORTH PRODUCTION</span>

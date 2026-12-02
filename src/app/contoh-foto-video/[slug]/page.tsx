@@ -34,7 +34,7 @@ export default async function SamplePage({ params }: SamplePageProps) {
 
   return <>
     <a className="skip-link" href="#main">Lewati ke konten utama</a>
-    <SiteHeader />
+    <SiteHeader variant="dark-glass" />
     <main id="main" className="service-detail-page portfolio-detail-page reference-page">
       <section className="service-detail-hero">
         <div className="service-detail-copy">
@@ -45,7 +45,7 @@ export default async function SamplePage({ params }: SamplePageProps) {
           <h1>{sample.title}</h1>
           <p className="service-detail-summary">{sample.description}</p>
           <div className="portfolio-hero-actions">
-            <a href={whatsappLink(`Halo, saya ingin mendiskusikan proyek serupa dengan contoh ${sample.label}.`)} className="np-btn-primary" target="_blank" rel="noreferrer">Diskusikan proyek serupa <span aria-hidden="true">↗</span></a>
+            <a href={whatsappLink(`Halo, saya ingin mendiskusikan proyek serupa dengan contoh ${sample.label}.`)} className="np-btn-primary" target="_blank" rel="noreferrer">Diskusikan proyek serupa</a>
             <a className="price-secondary-link" href="#pendekatan-visual">Lihat pendekatan <span aria-hidden="true">↓</span></a>
           </div>
           <div className="portfolio-facts" aria-label="Detail produksi">
@@ -62,17 +62,23 @@ export default async function SamplePage({ params }: SamplePageProps) {
         <div className="service-more-grid">
           {relatedSamples.map(item => <Link href={`/contoh-foto-video/${item.slug}`} className="portfolio-related-card" key={item.slug}>
             <img src={item.src} alt="" aria-hidden="true" width={736} height={920} loading="lazy" />
-            <span>{item.label}</span><h3>{item.title}</h3><p>{item.description}</p><span className="portfolio-related-link">Lihat portofolio <span aria-hidden="true">↗</span></span>
+            <span>{item.label}</span><h3>{item.title}</h3><p>{item.description}</p><span className="portfolio-related-link">Lihat portofolio</span>
           </Link>)}
         </div>
       </section>
-      <section className="portfolio-detail-cta">
-        <p className="np-section-tag">North Production · Yogyakarta &amp; nationwide</p>
-        <h2>Diskusikan kebutuhan visual Anda.</h2>
-        <p>Bagikan jenis proyek, timeline, dan hasil akhir yang Anda butuhkan. Kami siap berkolaborasi menghadirkan visual yang berkarakter kuat dan berdampak.</p>
-        <a href={whatsappLink('Halo, saya ingin berdiskusi tentang kebutuhan visual bersama North Production.')} className="np-btn-primary" target="_blank" rel="noreferrer">Hubungi kami sekarang <span aria-hidden="true">↗</span></a>
+      <section className="portfolio-detail-cta" aria-labelledby="portfolio-contact-title">
+        <div className="portfolio-detail-cta-copy">
+          <p className="np-section-tag">North Production · Yogyakarta &amp; nationwide</p>
+          <h2 id="portfolio-contact-title">Diskusikan kebutuhan visual Anda.</h2>
+          <p>Bagikan jenis proyek, timeline, dan hasil akhir yang Anda butuhkan. Kami siap berkolaborasi menghadirkan visual yang berkarakter kuat dan berdampak.</p>
+          <a href={whatsappLink('Halo, saya ingin berdiskusi tentang kebutuhan visual bersama North Production.')} className="np-btn-primary" target="_blank" rel="noreferrer">Hubungi kami sekarang</a>
+        </div>
+        <figure className="portfolio-detail-cta-media">
+          <img src={sample.src} alt={sample.alt} width={1400} height={1000} loading="lazy" />
+          <figcaption>{sample.label}</figcaption>
+        </figure>
       </section>
     </main>
-    <SiteFooter variant="editorial" />
+    <SiteFooter />
   </>
 }

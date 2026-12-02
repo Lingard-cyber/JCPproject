@@ -297,13 +297,17 @@ export default function NorthProductionPage() {
     return () => window.clearInterval(timer)
   }, [isAboutFocused, isAboutHovered, rm])
 
-  const fade = rm
-    ? {}
-    : { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-60px' }, transition: { duration: 0.6 } }
+  const fade = {
+    initial: { opacity: 0, y: 24 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, margin: '-60px' },
+    transition: { duration: rm ? 0 : 0.6 },
+  }
 
-  const heroFade = rm
-    ? {}
-    : { initial: { opacity: 0, y: 32 }, animate: { opacity: 1, y: 0 } }
+  const heroFade = {
+    initial: { opacity: 0, y: 32 },
+    animate: { opacity: 1, y: 0 },
+  }
 
   return (
     <>
@@ -323,16 +327,16 @@ export default function NorthProductionPage() {
           <HeroWaveScene />
           <div className="np-hero-body">
             {/* Eyebrow */}
-            <motion.p className="np-hero-label" {...heroFade} transition={{ duration: 0.5 }}>
+            <motion.p className="np-hero-label" {...heroFade} transition={{ duration: rm ? 0 : 0.5 }}>
               PHOTO &amp; VIDEO PRODUCTION · YOGYAKARTA
             </motion.p>
 
             {/* Giant title */}
             <motion.h1
               className="np-hero-title"
-              initial={rm ? false : { opacity: 0, y: 48 }}
+              initial={{ opacity: 0, y: 48 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: rm ? 0 : 1, delay: rm ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
             >
               <span className="np-hero-title-line">NORTH <em><span className="np-hero-title-accent">PRO</span>DUCTION</em></span>
             </motion.h1>
@@ -340,9 +344,9 @@ export default function NorthProductionPage() {
             {/* Bottom row */}
             <motion.div
               className="np-hero-bottom"
-              initial={rm ? false : { opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.55 }}
+              transition={{ duration: rm ? 0 : 0.65, delay: rm ? 0 : 0.55 }}
             >
               <p className="np-hero-desc">
                 Layanan produksi foto dan video profesional untuk brand, perusahaan,
@@ -383,7 +387,7 @@ export default function NorthProductionPage() {
               <h2 className="np-work-title">Selected <em>Work</em></h2>
             </div>
             <a className="np-work-instagram" href="https://www.instagram.com/north.production/" target="_blank" rel="noreferrer">
-              Lihat semua di Instagram <span aria-hidden="true">↗</span>
+              Lihat semua di Instagram
             </a>
           </div>
 
@@ -398,7 +402,7 @@ export default function NorthProductionPage() {
                       width={1400}
                       height={1000}
                       loading="lazy"
-                      initial={rm ? false : { opacity: 0, scale: 1.035 }}
+                      initial={{ opacity: 0, scale: 1.035 }}
                       whileInView={{ opacity: 1, scale: 1 }}
                       whileHover={rm ? undefined : { scale: 1.025 }}
                       viewport={{ once: true, amount: 0.25 }}
@@ -473,7 +477,7 @@ export default function NorthProductionPage() {
           className="np-identity"
           id="about"
           aria-labelledby="np-identity-title"
-          initial={rm ? false : { opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-48px' }}
           transition={{ duration: rm ? 0 : 0.32, ease: 'easeOut' }}
@@ -518,7 +522,7 @@ export default function NorthProductionPage() {
                     className="np-identity-intro"
                     key={activeAboutStep}
                     aria-live="polite"
-                    initial={rm ? false : { opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={rm ? undefined : { opacity: 0, y: -8 }}
                     transition={{ duration: rm ? 0 : 0.28, ease: 'easeOut' }}
@@ -540,7 +544,7 @@ export default function NorthProductionPage() {
                 <motion.article
                   className="np-identity-principle-card"
                   key={activeAboutStep}
-                  initial={rm ? false : { opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-32px' }}
                   exit={rm ? undefined : { opacity: 0, y: -10 }}
@@ -572,9 +576,6 @@ export default function NorthProductionPage() {
               <p className="np-social-label">Follow Us</p>
               <a href="https://www.instagram.com/north.production/" target="_blank" rel="noreferrer" className="np-social-handle">
                 @NORTH.<em>PRODUCTION</em>
-                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M4.5 11.5 11.5 4.5M5 4.5h6.5V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
               </a>
             </div>
             <div className="np-social-actions">
@@ -600,7 +601,7 @@ export default function NorthProductionPage() {
               <motion.article
                 className="np-social-photo np-social-post"
                 key={post.shortcode}
-                initial={rm ? false : { opacity: 0, scale: 1.035 }}
+                initial={{ opacity: 0, scale: 1.035 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ root: socialTrackRef, once: true, amount: 0.25 }}
                 transition={{ duration: rm ? 0 : 0.45, delay: rm ? 0 : index * 0.035, ease: 'easeOut' }}

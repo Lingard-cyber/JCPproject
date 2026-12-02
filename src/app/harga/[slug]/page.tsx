@@ -27,7 +27,7 @@ export default async function PricePage({ params }: PricePageProps) {
   if (!category) notFound()
   return <>
     <a className="skip-link" href="#main">Lewati ke konten utama</a>
-    <SiteHeader />
+    <SiteHeader variant="dark-glass" />
     <main id="main" className="service-detail-page price-detail-page reference-page">
       <section className="service-detail-hero">
         <div className="service-detail-copy">
@@ -59,6 +59,6 @@ export default async function PricePage({ params }: PricePageProps) {
         whatsAppBase={whatsappLink()}
       />
     </main>
-    <SiteFooter variant="editorial" />
+    <SiteFooter />
   </>
 }

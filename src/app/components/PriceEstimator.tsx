@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import EditorialRibbon from './EditorialRibbon'
+import { useEffect, useRef, useState } from 'react'
+import { useTimelineProgress } from './useTimelineProgress'
 import type { PriceCategory } from '../harga/packages'
 
 type PriceEstimatorProps = {
@@ -27,6 +27,10 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
   const [openIndex, setOpenIndex] = useState(0)
   const [selected, setSelected] = useState<(number | null)[]>(category.factors.map(() => null))
   const [activePackage, setActivePackage] = useState<number | null>(null)
+  const timeline = useTimelineProgress(category.factors.length, 0)
+  const packageGridRef = useRef<HTMLDivElement>(null)
+  const [scrollRevealReady, setScrollRevealReady] = useState(false)
+  const [visibleScrollItems, setVisibleScrollItems] = useState<Set<string>>(() => new Set())
   const activeIndex = activePackage ?? (
     selected.some(value => value !== null)
       ? selected.findIndex(value => value === 2) >= 0 ? 2
@@ -51,25 +55,68 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
     setActivePackage(null)
   }
 
+  useEffect(() => {
+    const factorList = timeline.listRef.current
+    const packageGrid = packageGridRef.current
+    if (!factorList || !packageGrid || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const items = [
+      ...factorList.querySelectorAll<HTMLElement>('[data-scroll-reveal]'),
+      ...packageGrid.querySelectorAll<HTMLElement>('[data-scroll-reveal]'),
+    ]
+    if (items.length === 0) return
+
+    const observer = new IntersectionObserver(entries => {
+      const visibleKeys = entries
+        .filter(entry => entry.isIntersecting)
+        .map(entry => (entry.target as HTMLElement).dataset.scrollReveal)
+        .filter((key): key is string => key !== undefined)
+
+      if (visibleKeys.length > 0) {
+        setVisibleScrollItems(current => {
+          const next = new Set(current)
+          visibleKeys.forEach(key => next.add(key))
+          return next
+        })
+      }
+
+      entries.filter(entry => entry.isIntersecting).forEach(entry => observer.unobserve(entry.target))
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+
+    items.forEach(item => observer.observe(item))
+    setScrollRevealReady(true)
+    return () => observer.disconnect()
+  }, [category.slug, category.factors.length, category.packages.length, timeline.listRef])
+
   return (
     <>
-      <EditorialRibbon items={category.factors.map(factor => factor.title)} />
       <section className="price-factors-section" id="faktor-estimasi">
         <div className="price-factors-intro">
           <p className="np-section-tag">Ruang lingkup harga</p>
           <h2>Penawaran disusun sesuai kebutuhan produksi.</h2>
           <p>{category.description}</p>
         </div>
-        <div className="price-factor-list">
+        <div className={`price-factor-list${scrollRevealReady ? ' is-reveal-ready' : ''}`} ref={timeline.listRef} style={timeline.style}>
           <p className="np-section-tag">Faktor yang dibahas dalam estimasi</p>
           {category.factors.map((factor, index) => {
             const options = optionsByTag[factor.tag] ?? ['Cakupan dasar', 'Cakupan lengkap', 'Produksi khusus']
             const isOpen = openIndex === index
             return (
-              <article className={`price-factor-card${isOpen ? ' is-open' : ''}`} key={factor.title}>
-                <span className="factor-timeline-icon" aria-hidden="true"><span className="factor-timeline-mark">0{index + 1}</span></span>
+              <article
+                className={`price-factor-card${isOpen ? ' is-open' : ''}${timeline.activeIndex === index ? ' is-active' : ''}${visibleScrollItems.has(`factor-${category.slug}-${index}`) ? ' is-scroll-visible' : ''}`}
+                data-timeline-index={index}
+                data-scroll-reveal={`factor-${category.slug}-${index}`}
+                key={factor.title}
+                onPointerEnter={() => timeline.setHoverIndex(index)}
+                onPointerLeave={() => timeline.setHoverIndex(null)}
+                onFocusCapture={() => timeline.setActiveIndex(index)}
+              >
+                <span className="factor-timeline-icon" data-timeline-marker aria-hidden="true"><span className="factor-timeline-mark">0{index + 1}</span></span>
                 <div>
-                  <button type="button" className="price-factor-toggle" aria-expanded={isOpen} onClick={() => setOpenIndex(isOpen ? -1 : index)}>
+                  <button type="button" className="price-factor-toggle" aria-expanded={isOpen} onClick={() => {
+                    setOpenIndex(isOpen ? -1 : index)
+                    timeline.setActiveIndex(index)
+                  }}>
                     <span>
                       <span className="price-factor-tag">{factor.tag}</span>
                       <strong>{factor.title}</strong>
@@ -105,15 +152,21 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
           <h2>Rancangan format liputan</h2>
           <p>Gunakan pilihan di bawah ini sebagai titik awal. Cakupan akhir dapat disesuaikan bersama tim kami.</p>
         </div>
-        <div className="price-package-grid">
-          {category.packages.map((item, index) => <article className={`price-package-card${index === activeIndex ? ' is-featured' : ''}`} key={item.tier}>
+        <div className={`price-package-grid${scrollRevealReady ? ' is-reveal-ready' : ''}`} ref={packageGridRef}>
+          {category.packages.map((item, index) => <article
+            className={`price-package-card${index === activeIndex ? ' is-featured' : ''}${visibleScrollItems.has(`package-${category.slug}-${index}`) ? ' is-scroll-visible' : ''}`}
+            data-scroll-reveal={`package-${category.slug}-${index}`}
+            key={item.tier}
+          >
             <div className="price-package-top"><span>{item.tier}</span><span>{['Cakupan inti', 'Cakupan lengkap', 'Produksi khusus'][index]}</span></div>
-            {item.badge && <span className="price-package-badge">{item.badge}</span>}
+            <div className="price-package-badge-row">
+              {item.badge && <span className="price-package-badge">{item.badge}</span>}
+            </div>
             <h3>{item.name}</h3>
             <p>{item.description}</p>
             <ul>{item.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
             <button type="button" className="price-package-action" aria-pressed={activeIndex === index} onClick={() => setActivePackage(index)}>
-              {item.action}<span aria-hidden="true">↗</span>
+              {item.action}
             </button>
           </article>)}
         </div>

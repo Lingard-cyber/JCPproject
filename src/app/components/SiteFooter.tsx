@@ -3,14 +3,10 @@ import GradientWaves from './GradientWaves'
 import { whatsappLink } from '../contact'
 import { productionServices } from '../layanan/services'
 
-type SiteFooterProps = {
-  variant?: 'default' | 'editorial'
-}
-
-export default function SiteFooter({ variant = 'default' }: SiteFooterProps) {
-  return <footer className={`np-footer${variant === 'editorial' ? ' np-footer-editorial' : ''}`}>
+export default function SiteFooter() {
+  return <footer className="np-footer">
     <div className="np-footer-scene">
-      {variant === 'default' && <div className="np-footer-waves" aria-hidden="true">
+      <div className="np-footer-waves" aria-hidden="true">
         <GradientWaves
           className="np-footer-waves-canvas"
           horizonColor="#A855F7"
@@ -26,7 +22,7 @@ export default function SiteFooter({ variant = 'default' }: SiteFooterProps) {
           intro
           mouseInteraction
         />
-      </div>}
+      </div>
       <div className="np-footer-frame">
         <div className="np-footer-topline">
           <Link className="np-footer-logo-link" href="/" aria-label="North Production — beranda">

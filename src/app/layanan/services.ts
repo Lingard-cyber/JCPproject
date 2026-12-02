@@ -48,8 +48,8 @@ export const productionServices: ProductionService[] = [
       { title: 'Seleksi dan penyuntingan', description: 'Pilih momen terbaik, lalu olah foto dan video sesuai format dokumentasi atau highlight.' },
       { title: 'Pengiriman materi', description: 'Terima dokumentasi final dalam format yang disepakati untuk kebutuhan publikasi atau arsip.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCv1IIHnLIN1O3JKtfMOrYCwMhYB3lIAYx3Ehe9OxpawWHf7KGMymJpdEzY596bEVGKJ4jbf54uzntaH6MfgOBHlkQ5cxiVqgi7d8VfACdHRc4RLdWs5sLmBiugX4ueXXVjgs8aUjsfJ0mF8oze20QvUVsObAG6e539613YyMOwsODZxX3-y221A8dU69zHNQJSY8I47-UwaxE-aETL0v2uMkvbOHlIJiXzWOFmdnY',
-    imageAlt: 'Suasana panggung dalam sebuah acara',
+    image: '/references/harga-event-confetti.jpg',
+    imageAlt: 'Konfeti di atas kerumunan pada acara langsung',
   },
   {
     slug: 'portrait-corporate',
@@ -67,8 +67,8 @@ export const productionServices: ProductionService[] = [
       { title: 'Pemilihan dan retouch', description: 'Pilih foto final, kemudian lakukan penyuntingan warna dan retouch seperlunya.' },
       { title: 'Serah terima', description: 'Terima file portrait dalam format dan ukuran yang sesuai dengan kanal penggunaannya.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAouDsfwm7kPqRleZNtohp8Dax1Ai05bHzrO11rrJWkcm0KrZi-zTBgGUTZrdnA_yW9maycZOnnQS4vppl9AMcR6Q3O04c2zksljVry_-ANl8pTKmVlby2CKs340wAEpXTKLTE7QCq8J_xREqjXbkcJvjLYRhVNGUXya4G9Qmpf6-BwrHmfdKZ2mzPvZcYFIw_YG_rp-xW5g0g7xk9_6IkQjB0Fg72QRcKIYj0TkoY',
-    imageAlt: 'Portrait editorial dengan pencahayaan natural',
+    image: '/references/portrait-editorial.jpg',
+    imageAlt: 'Portrait editorial studio dengan latar gelap',
   },
   {
     slug: 'brand-lifestyle',
@@ -86,8 +86,8 @@ export const productionServices: ProductionService[] = [
       { title: 'Penyuntingan dan adaptasi format', description: 'Pilih materi terbaik dan sesuaikan hasil edit dengan kebutuhan kanal digital.' },
       { title: 'Review dan serah terima', description: 'Tinjau hasil bersama, sepakati penyesuaian akhir, lalu terima materi siap publikasi.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCEziX6mcNiC5ReES9ht9_5Z09emBXM2YysSI2tl3G18nznXJUUx0N_c0Rnbk6cMzEebeLL0AjHZPT_CuwoZGcMEf69-DYTeFgz9Ba3x6of8mHCgKbTt9gOngoy0GUrzRSL9Y0_7LrvaWnfbdxfvhXTfuuJ3ThDKl16Q5pcrvslHdS59JLqZ8239AhBQyyhTOJe7jhWOH5bgf5N4r_FuuhcFtULjtv4cbfjT6okcfA',
-    imageAlt: 'Kampanye editorial brand dan lifestyle',
+    image: '/social/DQk5X_RgjM4.webp',
+    imageAlt: 'Kampanye Villa Laria di area persawahan Yogyakarta',
   },
   {
     slug: 'komersial-iklan',
@@ -105,8 +105,8 @@ export const productionServices: ProductionService[] = [
       { title: 'Produksi', description: 'Jalankan pengambilan gambar sesuai rencana produksi yang telah disepakati.' },
       { title: 'Editing dan finalisasi', description: 'Sunting materi, tinjau hasil, lakukan penyesuaian, lalu siapkan versi final untuk kanal tujuan.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC7Rj2N4Z5s5aUPUxDdFt0QTeTjLTXk4Z4zceiwcq1PQv4gCwftBanYKSbSaQDXSL9Tzlk1Zb8e08C1eszD1Re6KvbElsycCrPlToELAEuBPW8d4Q3mudhnvZII8gg1gn2Z1DbRZK14d8N2si5SARxEuo_Kq64DE5_M2p0HjVRRk1GzKozTi8QYl0m6qOoco7lrhHhnVkaAseXQ07L_G0Y6r8GsIkSo1vzECCSr4Sk',
-    imageAlt: 'Persiapan produksi komersial dengan kamera dan lampu',
+    image: '/hero-studio-background.png',
+    imageAlt: 'Kamera produksi dan lampu studio di lokasi pengambilan gambar',
   },
   {
     slug: 'company-profile-visual-digital',
@@ -124,7 +124,7 @@ export const productionServices: ProductionService[] = [
       { title: 'Penyuntingan dan review', description: 'Rangkai materi menjadi cerita visual, lalu tinjau dan sesuaikan bersama tim Anda.' },
       { title: 'Finalisasi dan serah terima', description: 'Siapkan video dan materi pendukung dalam format yang sesuai untuk website atau presentasi.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBrIYyCSj0FUzGnUM0PZKre5BmO7aDXT1nEAnEXa6dqhM1Ce4wXzazOrjRElJVZ7fQqC2x1N0635yVl0mDUuygYSdiDMhm_et2WM2u2uObrfzINcJsnoi_DDM_W7qCvNYMNwxlGhL2WB0LW4cap8Ft4M5ZasGsKi1esLrlMVegCLL0IJ8SSaSnghc_nAeh301Lk1taIK_ckUlGAkUYTt97f44ewaSb50DejQQ4inAs',
-    imageAlt: 'Kamera profesional saat produksi video',
+    image: '/social/DQydjeAk6e5.webp',
+    imageAlt: 'Dokumentasi kegiatan di Universitas Gadjah Mada',
   },
 ]

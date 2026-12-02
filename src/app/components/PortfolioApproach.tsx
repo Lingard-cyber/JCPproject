@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from './SiteLink'
+import { useTimelineProgress } from './useTimelineProgress'
 import type { WorkSample } from '../contoh-foto-video/samples'
 
 type PortfolioApproachProps = {
@@ -9,8 +10,10 @@ type PortfolioApproachProps = {
 }
 
 export default function PortfolioApproach({ sample }: PortfolioApproachProps) {
-  const [openIndex, setOpenIndex] = useState(sample.details.length > 1 ? 1 : 0)
+  const initialOpenIndex = sample.details.length > 1 ? 1 : 0
+  const [openIndex, setOpenIndex] = useState(initialOpenIndex)
   const [ratio, setRatio] = useState<'portrait' | 'square'>('portrait')
+  const timeline = useTimelineProgress(sample.details.length, initialOpenIndex)
 
   return (
     <section className="portfolio-approach-section" id="pendekatan-visual">
@@ -18,9 +21,9 @@ export default function PortfolioApproach({ sample }: PortfolioApproachProps) {
         <p className="np-section-tag">Pendekatan visual</p>
         <h2>Setiap karya mengikuti tujuan dan karakter brand.</h2>
         <p>{sample.context}</p>
-        <Link href="/layanan/foto-produk" className="service-text-link">Lihat alur layanan produksi <span aria-hidden="true">↗</span></Link>
+        <Link href="/layanan/foto-produk" className="service-text-link">Lihat alur layanan produksi</Link>
       </div>
-      <div className="portfolio-detail-list">
+      <div className="portfolio-detail-list" ref={timeline.listRef} style={timeline.style}>
         <p className="np-section-tag">Elemen yang dapat disesuaikan</p>
         {sample.details.map((detail, index) => {
           const isOpen = openIndex === index
@@ -28,14 +31,24 @@ export default function PortfolioApproach({ sample }: PortfolioApproachProps) {
           const showRatioPreview = sample.slug === 'portrait-editorial' && index === 1
 
           return (
-            <article className={`portfolio-detail-card${isOpen ? ' is-open' : ''}`} key={detail.title}>
+            <article
+              className={`portfolio-detail-card${isOpen ? ' is-open' : ''}${timeline.activeIndex === index ? ' is-active' : ''}`}
+              data-timeline-index={index}
+              key={detail.title}
+              onPointerEnter={() => timeline.setHoverIndex(index)}
+              onPointerLeave={() => timeline.setHoverIndex(null)}
+              onFocusCapture={() => timeline.setActiveIndex(index)}
+            >
               <button
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                onClick={() => setOpenIndex(isOpen ? -1 : index)}
+                onClick={() => {
+                  setOpenIndex(isOpen ? -1 : index)
+                  timeline.setActiveIndex(index)
+                }}
               >
-                <span>0{index + 1}</span>
+                <span data-timeline-marker>0{index + 1}</span>
                 <strong>{detail.title}</strong>
                 <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
               </button>
