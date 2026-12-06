@@ -112,7 +112,6 @@ export default function SiteHeader({
           rgb = channels?.length && channels.length >= 3 ? channels.slice(0, 3).map(Math.round) : [16, 24, 32]
         }
 
-        nav.style.setProperty('--nav-surface-rgb', rgb.join(', '))
         const luminance = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000
         nav.dataset.theme = luminance > 145 ? 'light' : 'dark'
       })
