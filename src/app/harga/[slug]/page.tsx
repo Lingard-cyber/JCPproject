@@ -1,40 +1,48 @@
 import type { Metadata } from 'next'
 import Link from '../../components/SiteLink'
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 import SiteFooter from '../../components/SiteFooter'
 import SiteHeader from '../../components/SiteHeader'
 import { whatsappLink } from '../../contact'
-import { priceCategories } from '../packages'
+import { readCmsContent } from '../../../lib/cms-store'
 import PriceEstimator from '../../components/PriceEstimator'
+
+export const dynamic = 'force-dynamic'
 
 type PricePageProps = { params: Promise<{ slug: string }> }
 
-export function generateStaticParams() {
-  return priceCategories.map(category => ({ slug: category.slug }))
-}
-
 export async function generateMetadata({ params }: PricePageProps): Promise<Metadata> {
   const { slug } = await params
-  const category = priceCategories.find(item => item.slug === slug)
+  const content = await readCmsContent()
+  const category = content.priceCategories.find(item => item.slug === slug)
   return category
     ? { title: `${category.name} | North Production`, description: category.summary }
     : { title: 'Harga tidak ditemukan | North Production' }
 }
 
 export default async function PricePage({ params }: PricePageProps) {
+  await connection()
   const { slug } = await params
-  const category = priceCategories.find(item => item.slug === slug)
+  const content = await readCmsContent()
+  const category = content.priceCategories.find(item => item.slug === slug)
   if (!category) notFound()
   return <>
     <a className="skip-link" href="#main">Lewati ke konten utama</a>
-    <SiteHeader variant="dark-glass" />
+    <SiteHeader
+      variant="dark-glass"
+      services={content.services}
+      categories={content.priceCategories}
+      samples={content.workSamples}
+      whatsappNumber={content.contact.whatsappNumber}
+    />
     <main id="main" className="service-detail-page price-detail-page reference-page">
       <section className="service-detail-hero">
         <div className="service-detail-copy">
           <nav className="service-breadcrumb" aria-label="Breadcrumb">
             <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{category.name}</span>
           </nav>
-          <p className="np-section-tag">{category.eyebrow} · 0{priceCategories.indexOf(category) + 1}</p>
+          <p className="np-section-tag">{category.eyebrow} · 0{content.priceCategories.indexOf(category) + 1}</p>
           <h1>{category.slug === 'dokumentasi-event'
             ? <>Harga<br />Produksi <span className="price-title-accent">Event</span></>
             : category.name}</h1>
@@ -56,9 +64,9 @@ export default async function PricePage({ params }: PricePageProps) {
       </section>
       <PriceEstimator
         category={category}
-        whatsAppBase={whatsappLink()}
+        whatsAppBase={whatsappLink(undefined, content.contact.whatsappNumber)}
       />
     </main>
-    <SiteFooter />
+    <SiteFooter services={content.services} contact={content.contact} />
   </>
 }

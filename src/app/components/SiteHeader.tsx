@@ -4,43 +4,50 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Link from './SiteLink'
-import { productionServices } from '../layanan/services'
-import { priceCategories } from '../harga/packages'
-import { workSamples } from '../contoh-foto-video/samples'
+import { productionServices, type ProductionService } from '../layanan/services'
+import { priceCategories, type PriceCategory } from '../harga/packages'
+import { workSamples, type WorkSample } from '../contoh-foto-video/samples'
 import { whatsappLink } from '../contact'
-
-const dropdowns = [
-  {
-    label: 'Layanan',
-    href: '/layanan',
-    items: [
-      ...productionServices.map(service => ({ label: service.name, href: `/layanan/${service.slug}` })),
-    ],
-  },
-  {
-    label: 'Daftar Harga',
-    href: '/harga',
-    items: [
-      ...priceCategories.map(category => ({ label: category.name, href: `/harga/${category.slug}` })),
-      { label: 'Minta penawaran', href: whatsappLink('Halo, saya ingin meminta penawaran dari North Production.') },
-    ],
-  },
-  {
-    label: 'Contoh foto dan video',
-    href: '/contoh-foto-video',
-    items: workSamples.map(sample => ({ label: sample.label, href: `/contoh-foto-video/${sample.slug}` })),
-  },
-]
 
 type SiteHeaderProps = {
   variant?: 'default' | 'editorial' | 'dark-glass'
+  services?: ProductionService[]
+  categories?: PriceCategory[]
+  samples?: WorkSample[]
+  whatsappNumber?: string
 }
 
 function ChevronDown() {
   return <svg className="nav-chevron" viewBox="0 0 12 8" fill="none" aria-hidden="true"><path d="m1 1 5 5 5-5" stroke="currentColor" strokeWidth="1.5" /></svg>
 }
 
-export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
+export default function SiteHeader({
+  variant = 'default',
+  services = productionServices,
+  categories = priceCategories,
+  samples = workSamples,
+  whatsappNumber,
+}: SiteHeaderProps) {
+  const dropdowns = [
+    {
+      label: 'Layanan',
+      href: '/layanan',
+      items: services.map(service => ({ label: service.name, href: `/layanan/${service.slug}` })),
+    },
+    {
+      label: 'Daftar Harga',
+      href: '/harga',
+      items: [
+        ...categories.map(category => ({ label: category.name, href: `/harga/${category.slug}` })),
+        { label: 'Minta penawaran', href: whatsappLink('Halo, saya ingin meminta penawaran dari North Production.', whatsappNumber) },
+      ],
+    },
+    {
+      label: 'Contoh foto dan video',
+      href: '/contoh-foto-video',
+      items: samples.map(sample => ({ label: sample.label, href: `/contoh-foto-video/${sample.slug}` })),
+    },
+  ]
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
@@ -57,19 +64,13 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
 
         const nav = document.querySelector<HTMLElement>('.np-nav')
         if (!nav) return
-        if (variant === 'dark-glass') {
-          nav.style.setProperty('--nav-surface-rgb', '16, 24, 32')
-          nav.dataset.theme = 'dark'
-          return
-        }
         const sampleY = Math.min(nav.offsetHeight / 2, window.innerHeight - 1)
-        const sections = document.querySelectorAll<HTMLElement>('#main > section, #main > div, #main > article')
+        const sections = document.querySelectorAll<HTMLElement>('#main section, #main article, #main > div')
         let section: HTMLElement | null = null
         for (const candidate of sections) {
           const bounds = candidate.getBoundingClientRect()
           if (bounds.top <= sampleY && bounds.bottom > sampleY) {
-            section = candidate
-            break
+            if (!section || section.contains(candidate)) section = candidate
           }
         }
 
@@ -78,7 +79,22 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
         while (surface && surface.id !== 'main') {
           const style = window.getComputedStyle(surface)
           if (style.backgroundImage !== 'none') {
-            rgb = [16, 24, 32]
+            const backgroundChannels = style.backgroundColor.match(/[\d.]+/g)?.map(Number)
+            const backgroundRgb = backgroundChannels && backgroundChannels.length >= 3
+              && (backgroundChannels.length < 4 || backgroundChannels[3] > 0.05)
+              ? backgroundChannels.slice(0, 3).map(Math.round)
+              : null
+            if (style.backgroundImage.includes('url(')) {
+              rgb = backgroundRgb ?? [20, 12, 28]
+            } else {
+              const gradientColors = Array.from(style.backgroundImage.matchAll(/rgba?\(([^)]+)\)/g))
+                .map(match => match[1].match(/[\d.]+/g)?.map(Number) ?? [])
+                .filter(channels => channels.length >= 3 && (channels.length < 4 || channels[3] > 0.08))
+                .slice(-3)
+              rgb = gradientColors.length
+                ? [0, 1, 2].map(channel => Math.round(gradientColors.reduce((sum, color) => sum + color[channel], 0) / gradientColors.length))
+                : backgroundRgb ?? [20, 12, 28]
+            }
             break
           }
           const background = style.backgroundColor
@@ -184,7 +200,7 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
         })}
       </nav>
 
-      <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} className="nav-contact" target="_blank" rel="noreferrer" onClick={() => setOpenDropdown(null)}>Kontak</a>
+      <Link href="/#contact" className="nav-contact" onClick={() => setOpenDropdown(null)}>Kontak</Link>
 
       <button
         className="nav-hamburger"
@@ -233,9 +249,9 @@ export default function SiteHeader({ variant = 'default' }: SiteHeaderProps) {
               </div>}
             </div>
           })}
-          <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}><span className="menu-link-number">05</span><span>Kontak</span></a>
+          <Link href="/#contact" onClick={closeMobileMenu}><span className="menu-link-number">05</span><span>Kontak</span></Link>
         </div>
-        <a className="menu-contact-link" href={whatsappLink('Halo, saya ingin memulai proyek bersama North Production.')} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}>Mulai Proyek</a>
+        <a className="menu-contact-link" href={whatsappLink('Halo, saya ingin memulai proyek bersama North Production.', whatsappNumber)} target="_blank" rel="noreferrer" onClick={() => closeMobileMenu()}>Mulai Proyek</a>
       </motion.nav>}
     </AnimatePresence>
   </>

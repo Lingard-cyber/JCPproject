@@ -286,8 +286,8 @@ const prefersReduced = () =>
   typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
 export default function GradientWaves({
-  horizonColor = '#5227FF',
-  waveColor = '#FF9FFC',
+  horizonColor = '#8B5CF6',
+  waveColor = '#5B3A78',
   crestColor = '#FFFFFF',
   backgroundColor = 'transparent',
   lightMode = false,

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useTimelineProgress } from './useTimelineProgress'
 import type { PriceCategory } from '../harga/packages'
 
 type PriceEstimatorProps = {
@@ -27,7 +26,6 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
   const [openIndex, setOpenIndex] = useState(0)
   const [selected, setSelected] = useState<(number | null)[]>(category.factors.map(() => null))
   const [activePackage, setActivePackage] = useState<number | null>(null)
-  const timeline = useTimelineProgress(category.factors.length, 0)
   const packageGridRef = useRef<HTMLDivElement>(null)
   const [scrollRevealReady, setScrollRevealReady] = useState(false)
   const [visibleScrollItems, setVisibleScrollItems] = useState<Set<string>>(() => new Set())
@@ -39,6 +37,8 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
       : 1
   )
   const selectedCount = selected.filter(value => value !== null).length
+  const activeFactor = category.factors[openIndex] ?? category.factors[0]
+  const activeOptions = optionsByTag[activeFactor.tag] ?? ['Cakupan dasar', 'Cakupan lengkap', 'Produksi khusus']
   const messageLines = [`Halo North Production, saya ingin meminta penawaran untuk ${category.name}.`]
   category.factors.forEach((factor, index) => {
     const optionIndex = selected[index]
@@ -56,14 +56,16 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
   }
 
   useEffect(() => {
-    const factorList = timeline.listRef.current
-    const packageGrid = packageGridRef.current
-    if (!factorList || !packageGrid || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setOpenIndex(0)
+    setSelected(category.factors.map(() => null))
+    setActivePackage(null)
+  }, [category.slug])
 
-    const items = [
-      ...factorList.querySelectorAll<HTMLElement>('[data-scroll-reveal]'),
-      ...packageGrid.querySelectorAll<HTMLElement>('[data-scroll-reveal]'),
-    ]
+  useEffect(() => {
+    const packageGrid = packageGridRef.current
+    if (!packageGrid || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const items = [...packageGrid.querySelectorAll<HTMLElement>('[data-scroll-reveal]')]
     if (items.length === 0) return
 
     const observer = new IntersectionObserver(entries => {
@@ -86,7 +88,7 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
     items.forEach(item => observer.observe(item))
     setScrollRevealReady(true)
     return () => observer.disconnect()
-  }, [category.slug, category.factors.length, category.packages.length, timeline.listRef])
+  }, [category.slug, category.packages.length])
 
   return (
     <>
@@ -96,54 +98,67 @@ export default function PriceEstimator({ category, whatsAppBase }: PriceEstimato
           <h2>Penawaran disusun sesuai kebutuhan produksi.</h2>
           <p>{category.description}</p>
         </div>
-        <div className={`price-factor-list${scrollRevealReady ? ' is-reveal-ready' : ''}`} ref={timeline.listRef} style={timeline.style}>
-          <p className="np-section-tag">Faktor yang dibahas dalam estimasi</p>
-          {category.factors.map((factor, index) => {
-            const options = optionsByTag[factor.tag] ?? ['Cakupan dasar', 'Cakupan lengkap', 'Produksi khusus']
-            const isOpen = openIndex === index
-            return (
-              <article
-                className={`price-factor-card${isOpen ? ' is-open' : ''}${timeline.activeIndex === index ? ' is-active' : ''}${visibleScrollItems.has(`factor-${category.slug}-${index}`) ? ' is-scroll-visible' : ''}`}
-                data-timeline-index={index}
-                data-scroll-reveal={`factor-${category.slug}-${index}`}
-                key={factor.title}
-                onPointerEnter={() => timeline.setHoverIndex(index)}
-                onPointerLeave={() => timeline.setHoverIndex(null)}
-                onFocusCapture={() => timeline.setActiveIndex(index)}
-              >
-                <span className="factor-timeline-icon" data-timeline-marker aria-hidden="true"><span className="factor-timeline-mark">0{index + 1}</span></span>
-                <div>
-                  <button type="button" className="price-factor-toggle" aria-expanded={isOpen} onClick={() => {
-                    setOpenIndex(isOpen ? -1 : index)
-                    timeline.setActiveIndex(index)
-                  }}>
-                    <span>
-                      <span className="price-factor-tag">{factor.tag}</span>
-                      <strong>{factor.title}</strong>
-                      <span className="price-factor-current">{selected[index] === null ? 'Belum dipilih' : options[selected[index]]}</span>
-                    </span>
-                    <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
-                  </button>
-                  {isOpen && <div className="price-factor-options">
-                    <p>{factor.description}</p>
-                    <div role="group" aria-label={`Pilihan ${factor.title}`}>
-                      {options.map((option, optionIndex) => <button
-                        type="button"
-                        aria-pressed={selected[index] === optionIndex}
-                        className={selected[index] === optionIndex ? 'is-selected' : ''}
-                        onClick={() => {
-                          setSelected(current => current.map((value, currentIndex) => currentIndex === index ? optionIndex : value))
-                          setActivePackage(null)
-                          setOpenIndex(index < category.factors.length - 1 ? index + 1 : index)
-                        }}
-                        key={option}
-                      >{option}</button>)}
-                    </div>
-                  </div>}
+        <div className="price-estimator-workspace">
+          <div className="price-estimator-progress">
+            <div>
+              <p className="np-section-tag">Faktor yang dibahas dalam estimasi</p>
+              <span role="status" aria-live="polite">{selectedCount} dari {category.factors.length} faktor dipilih</span>
+            </div>
+            <progress aria-label="Progres pilihan faktor" value={selectedCount} max={category.factors.length} />
+          </div>
+          <div className="price-estimator-builder">
+            <ol className="price-estimator-steps" aria-label="Langkah estimasi">
+              {category.factors.map((factor, index) => {
+                const options = optionsByTag[factor.tag] ?? ['Cakupan dasar', 'Cakupan lengkap', 'Produksi khusus']
+                const selectedOption = selected[index]
+                return (
+                  <li key={factor.title}>
+                    <button
+                      type="button"
+                      aria-current={openIndex === index ? 'step' : undefined}
+                      onClick={() => setOpenIndex(index)}
+                    >
+                      <span className="price-estimator-step-number">0{index + 1}</span>
+                      <span className="price-estimator-step-copy">
+                        <strong>{factor.title}</strong>
+                        <span>{selectedOption !== null ? `Dipilih: ${options[selectedOption]}` : 'Pilih cakupan'}</span>
+                      </span>
+                      <span className="price-estimator-step-state" aria-hidden="true">{selectedOption !== null ? '✓' : ''}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            <article className="price-estimator-detail" aria-labelledby="price-estimator-active-title">
+              <div className="price-estimator-detail-heading">
+                <span className="price-factor-tag">{activeFactor.tag} · 0{openIndex + 1}</span>
+                <h3 id="price-estimator-active-title">{activeFactor.title}</h3>
+                <p>{activeFactor.description}</p>
+              </div>
+              <div className="price-factor-options">
+                <div role="group" aria-label={`Pilihan ${activeFactor.title}`}>
+                  {activeOptions.map((option, optionIndex) => <button
+                    type="button"
+                    aria-pressed={selected[openIndex] === optionIndex}
+                    className={selected[openIndex] === optionIndex ? 'is-selected' : ''}
+                    onClick={() => {
+                      setSelected(current => current.map((value, currentIndex) => currentIndex === openIndex ? optionIndex : value))
+                      setActivePackage(null)
+                    }}
+                    key={option}
+                  >{option}</button>)}
                 </div>
-              </article>
-            )
-          })}
+              </div>
+              <div className="price-estimator-navigation">
+                <button type="button" disabled={openIndex === 0} onClick={() => setOpenIndex(index => index - 1)}>
+                  Sebelumnya
+                </button>
+                {openIndex < category.factors.length - 1
+                  ? <button type="button" onClick={() => setOpenIndex(index => index + 1)}>Faktor berikutnya</button>
+                  : <a href="#paket-estimasi">Lihat paket acuan</a>}
+              </div>
+            </article>
+          </div>
         </div>
       </section>
       <section className="price-packages-section" id="paket-estimasi">

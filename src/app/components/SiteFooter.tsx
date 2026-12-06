@@ -1,9 +1,20 @@
 import Link from './SiteLink'
 import GradientWaves from './GradientWaves'
 import { whatsappLink } from '../contact'
-import { productionServices } from '../layanan/services'
+import { productionServices, type ProductionService } from '../layanan/services'
+import type { ContactSettings } from '../../lib/cms-types'
 
-export default function SiteFooter() {
+type SiteFooterProps = {
+  services?: ProductionService[]
+  contact?: ContactSettings
+}
+
+export default function SiteFooter({ services = productionServices, contact }: SiteFooterProps) {
+  const waNumber = contact?.whatsappNumber
+  const instagramUrl = contact?.instagramUrl || 'https://www.instagram.com/north.production/'
+  const locationLabel = contact?.locationLabel || 'Yogyakarta · Indonesia'
+  const copyrightText = contact?.copyrightText || '© 2025 PT Jogja Creative Production'
+
   return <footer className="np-footer">
     <div className="np-footer-scene">
       <div className="np-footer-waves" aria-hidden="true">
@@ -32,7 +43,7 @@ export default function SiteFooter() {
           <p>PHOTO &middot; VIDEO<br />PRODUCTION</p>
         </div>
 
-        <a className="np-footer-cta" href={whatsappLink('Halo, saya ingin memulai proyek kreatif bersama North Production.')} target="_blank" rel="noreferrer">
+        <a className="np-footer-cta" href={whatsappLink('Halo, saya ingin memulai proyek kreatif bersama North Production.', waNumber)} target="_blank" rel="noreferrer">
           <span>Mulai proyek kreatif Anda</span>
         </a>
 
@@ -40,17 +51,18 @@ export default function SiteFooter() {
           <div className="np-footer-col">
             <h2 className="np-footer-col-title">Jelajahi</h2>
             <Link href="/">Beranda</Link>
-            <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} target="_blank" rel="noreferrer">Kontak</a>
+            <a href={whatsappLink('Halo, saya ingin menghubungi North Production.', waNumber)} target="_blank" rel="noreferrer">Kontak</a>
+            <Link href="/admin">Studio Admin</Link>
           </div>
           <div className="np-footer-col">
             <h2 className="np-footer-col-title">Layanan</h2>
-            {productionServices.map(service => <Link href={`/layanan/${service.slug}`} key={service.slug}>{service.name}</Link>)}
+            {services.map(service => <Link href={`/layanan/${service.slug}`} key={service.slug}>{service.name}</Link>)}
           </div>
           <div className="np-footer-col np-footer-featured">
             <h2 className="np-footer-col-title">Terhubung</h2>
-            <a href="https://www.instagram.com/north.production/" target="_blank" rel="noreferrer">Instagram</a>
-            <a href={whatsappLink('Halo, saya ingin menghubungi North Production.')} target="_blank" rel="noreferrer">WhatsApp</a>
-            <a className="np-footer-message" href={whatsappLink('Halo, saya ingin mendiskusikan proyek bersama North Production.')} target="_blank" rel="noreferrer">Diskusikan proyek</a>
+            <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>
+            <a href={whatsappLink('Halo, saya ingin menghubungi North Production.', waNumber)} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="np-footer-message" href={whatsappLink('Halo, saya ingin mendiskusikan proyek bersama North Production.', waNumber)} target="_blank" rel="noreferrer">Diskusikan proyek</a>
           </div>
         </div>
 
@@ -58,8 +70,8 @@ export default function SiteFooter() {
           NORTH PRODUCTION
         </p>
         <div className="np-footer-bottom">
-          <span>&copy; 2025 PT Jogja Creative Production</span>
-          <span>Yogyakarta &middot; Indonesia</span>
+          <span>{copyrightText}</span>
+          <span>{locationLabel}</span>
         </div>
       </div>
     </div>

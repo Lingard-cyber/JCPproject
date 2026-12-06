@@ -2,13 +2,13 @@
 
 import { useState, type CSSProperties, type PointerEvent } from 'react'
 import Link from './SiteLink'
-import EditorialRibbon from './EditorialRibbon'
 import type { ProductionService } from '../layanan/services'
 import { whatsappLink } from '../contact'
 
 type ServiceDetailExperienceProps = {
   service: ProductionService
   serviceIndex: number
+  whatsappNumber?: string
 }
 
 type StageStyle = CSSProperties & {
@@ -24,9 +24,9 @@ const lightingOptions = [
 ] as const
 
 const productColors = [
-  { label: 'Ungu', color: '#79518D', highlight: '#B9A0C6' },
-  { label: 'Putih', color: '#D9D3DC', highlight: '#F3EDF5' },
-  { label: 'Mauve', color: '#9B788F', highlight: '#D1B3C5' },
+  { label: 'Ungu', color: '#5B3A78', highlight: '#B9AFC4' },
+  { label: 'Putih', color: '#FFFFFF', highlight: '#F3EEE6' },
+  { label: 'Mauve', color: '#B9AFC4', highlight: '#FFFFFF' },
 ]
 
 const productBriefOptions = ['Katalog dan e-commerce', 'Detail dan variasi', 'Materi promosi']
@@ -41,7 +41,7 @@ const pricePathsByService: Record<string, string> = {
   'company-profile-visual-digital': '/harga/company-profile',
 }
 
-export default function ServiceDetailExperience({ service, serviceIndex }: ServiceDetailExperienceProps) {
+export default function ServiceDetailExperience({ service, serviceIndex, whatsappNumber }: ServiceDetailExperienceProps) {
   const isProductService = service.slug === 'foto-produk'
   const briefOptions = isProductService ? productBriefOptions : service.scope
   const titleBreak = service.name.lastIndexOf(' ')
@@ -57,7 +57,7 @@ export default function ServiceDetailExperience({ service, serviceIndex }: Servi
   const selectedColor = productColors[colorIndex]
   const selectedBrief = briefOptions.filter((_, index) => briefSelections[index])
   const briefMessage = `Halo North Production, saya ingin berdiskusi tentang ${service.name.toLowerCase()}${selectedBrief.length ? ` untuk ${selectedBrief.map(item => item.toLowerCase()).join(', ')}` : ''}.`
-  const briefUrl = new URL(whatsappLink())
+  const briefUrl = new URL(whatsappLink(undefined, whatsappNumber))
   briefUrl.searchParams.set('text', briefMessage)
   const pricePath = pricePathsByService[service.slug]
   const stageStyle: StageStyle = {
@@ -185,7 +185,6 @@ export default function ServiceDetailExperience({ service, serviceIndex }: Servi
         </div>
       </section>
 
-      <EditorialRibbon items={service.scope} />
       <section className="product-service-scope">
         <div className="product-scope-heading">
           <p className="np-section-tag">Tentang layanan</p>
@@ -194,7 +193,10 @@ export default function ServiceDetailExperience({ service, serviceIndex }: Servi
         </div>
         <div className="product-scope-workspace">
           <div className="product-scope-options" role="group" aria-label={`Pilih ruang lingkup ${service.name}`}>
-            <h3>Ruang lingkup</h3>
+            <div className="product-scope-options-heading">
+              <h3>Ruang lingkup</h3>
+              <span aria-live="polite">Pilihan 0{scopeIndex + 1} dari 0{service.scope.length}</span>
+            </div>
             {service.scope.map((item, index) => (
               <button
                 type="button"
@@ -217,7 +219,7 @@ export default function ServiceDetailExperience({ service, serviceIndex }: Servi
               </div>
             )}
             {isProductService && scopeIndex === 1 && (
-              <div className="product-detail-illustration" role="img" aria-label={`Ilustrasi detail produk contoh berwarna ${selectedColor.label.toLowerCase()}`}>
+              <div className="product-detail-illustration" role="group" aria-label={`Ilustrasi detail produk contoh berwarna ${selectedColor.label.toLowerCase()}`}>
                 <div className="product-detail-object"><span /></div>
                 <div className="product-color-options" role="group" aria-label="Pilih warna ilustrasi">
                   {productColors.map((color, index) => (
