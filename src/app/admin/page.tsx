@@ -14,9 +14,20 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   const authenticated = await isAdminAuthenticated()
-  const [initialContent, initialAssets] = authenticated
-    ? await Promise.all([readCmsContent(), listPublicMediaAssets()])
-    : [null, []]
+  let initialContent = null
+  let initialAssets: Awaited<ReturnType<typeof listPublicMediaAssets>> = []
+
+  if (authenticated) {
+    try {
+      ;[initialContent, initialAssets] = await Promise.all([
+        readCmsContent({ strict: true }),
+        listPublicMediaAssets(),
+      ])
+    } catch {
+      initialContent = null
+      initialAssets = await listPublicMediaAssets().catch(() => [])
+    }
+  }
 
   return (
     <AdminShellClient

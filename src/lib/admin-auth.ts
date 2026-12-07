@@ -5,7 +5,11 @@ export const ADMIN_COOKIE_NAME = 'np_admin_session'
 const SESSION_TTL_SECONDS = 60 * 60 * 24
 
 function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || 'adminJCP'
+  return process.env.ADMIN_LOGIN_PASSWORD || process.env.ADMIN_PASSWORD || 'adminJCP'
+}
+
+export function getAdminLoginName(): string {
+  return (process.env.ADMIN_LOGIN_NAME || 'Admin North Production').trim() || 'Admin North Production'
 }
 
 function getSessionSecret(): string {
@@ -26,7 +30,10 @@ function signPayload(payloadB64: string): string {
 export function createSessionToken(): string {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
   const nonce = crypto.randomBytes(12).toString('hex')
-  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp, nonce }), 'utf8').toString('base64url')
+  const payload = Buffer.from(
+    JSON.stringify({ role: 'admin', name: getAdminLoginName(), exp, nonce }),
+    'utf8',
+  ).toString('base64url')
   const signature = signPayload(payload)
   return `${payload}.${signature}`
 }
@@ -46,7 +53,10 @@ export function verifySessionToken(token: string | undefined): boolean {
   }
 
   try {
-    const decoded = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as { exp?: number; role?: string }
+    const decoded = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      exp?: number
+      role?: string
+    }
     if (decoded.role !== 'admin' || typeof decoded.exp !== 'number') return false
     return decoded.exp > Math.floor(Date.now() / 1000)
   } catch {

@@ -2,13 +2,17 @@ import { NextResponse } from 'next/server'
 import {
   ADMIN_COOKIE_NAME,
   createSessionToken,
+  getAdminLoginName,
   isAdminAuthenticated,
   verifyAdminPassword,
 } from '../../../../lib/admin-auth'
 
 export async function GET() {
   const authenticated = await isAdminAuthenticated()
-  return NextResponse.json({ authenticated })
+  return NextResponse.json({
+    authenticated,
+    name: authenticated ? getAdminLoginName() : null,
+  })
 }
 
 export async function POST(request: Request) {
@@ -30,10 +34,13 @@ export async function POST(request: Request) {
       )
     }
 
-    const forwardedProto = request.headers.get('x-forwarded-proto')
+    const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
     const isHttps = forwardedProto === 'https' || request.url.startsWith('https://')
     const token = createSessionToken()
-    const response = NextResponse.json({ authenticated: true })
+    const response = NextResponse.json({
+      authenticated: true,
+      name: getAdminLoginName(),
+    })
     response.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',

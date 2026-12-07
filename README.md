@@ -20,7 +20,14 @@ Website company profile untuk **North Production**, layanan produksi foto dan vi
 
 ## Menjalankan secara lokal
 
-Tidak ada variabel lingkungan yang wajib diisi. File `.env.local` dapat dibiarkan tanpa nilai; secret SSH pada workflow deploy hanya digunakan oleh GitHub Actions.
+Salin `.env.example` menjadi `.env.local` lalu isi konfigurasi admin dan Supabase:
+
+- `ADMIN_LOGIN_NAME` — nama label admin studio
+- `ADMIN_LOGIN_PASSWORD` — kata sandi login `/admin`
+- `ADMIN_SESSION_SECRET` — string acak panjang untuk penanda tanganan cookie sesi
+- `NEXT_PUBLIC_SUPABASE_URL` — URL project Supabase
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — publishable key Supabase
+- `SUPABASE_SERVICE_ROLE_KEY` — Secret / `service_role` key Supabase (khusus server untuk menulis CMS & upload Storage)
 
 Pastikan Node.js dan npm sudah terpasang, kemudian dari folder proyek jalankan:
 
@@ -50,6 +57,8 @@ Sebelum deploy pertama, buka **Settings > Secrets and variables > Actions** di r
 | Nama | Isi |
 | --- | --- |
 | `VPS_SSH_KEY` | Isi lengkap private key SSH yang dapat masuk sebagai pengguna tersebut |
+
+Untuk environment aplikasi di server VPS, buat file `.env` di direktori deploy VPS dengan variabel yang tercantum di `.env.example` (file `.env*` dipertahankan oleh workflow deploy).
 
 Alamat VPS, pengguna SSH, host key publik, dan direktori proyek sudah tercantum di workflow. Jika VPS atau host key berubah, perbarui nilai tersebut di `.github/workflows/deploy.yml`. Pengguna SSH harus dapat menulis ke direktori proyek dan menjalankan `rsync` serta `docker compose`. Sinkronisasi menghapus file sumber yang sudah tidak ada di repositori, sambil mempertahankan `.env*`, `node_modules`, `.next`, `dist`, dan `out` di server. Docker network eksternal `n8n_default` juga harus tersedia sesuai `docker-compose.yml`.
 

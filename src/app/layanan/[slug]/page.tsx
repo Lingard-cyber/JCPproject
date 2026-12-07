@@ -44,6 +44,8 @@ export default async function ServicePage({ params }: ServicePageProps) {
         key={service.slug}
         service={service}
         serviceIndex={serviceIndex}
+        workSamples={content.workSamples}
+        socialGallery={content.socialGallery}
         whatsappNumber={content.contact.whatsappNumber}
       />
     </main>

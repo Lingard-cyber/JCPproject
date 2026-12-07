@@ -29,7 +29,7 @@ export const productionServices: ProductionService[] = [
       { title: 'Seleksi dan retouch', description: 'Pilih hasil terbaik lalu rapikan warna, pencahayaan, dan detail foto.' },
       { title: 'Serah terima', description: 'Terima foto final dalam ukuran dan format yang disepakati untuk katalog atau materi promosi.' },
     ],
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDW999IS7TfUmCaaOVbj7s8vQAYv-DcnRckGTAQk9Y9pAEloxNU01N_XIEeTQkhiPRhurlNmBNJUYoT9HvikNobYehB5ix1MrG2IqEmj9OEaYR9Vg7inWM1NXnPdFB93qHgpP2sL4DO1-aQ1IAQRAbYARop5ROryi56PzDFpG6bzdgjB_HiB9V00fWOUGnY5S6OdTzLMIMn5q5U4WBiDWP-dB8yFSb4UoQGyYaLIJA',
+    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1400&q=85',
     imageAlt: 'Foto produk untuk kebutuhan katalog dan promosi brand',
   },
   {

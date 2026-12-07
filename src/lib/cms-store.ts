@@ -1,60 +1,400 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { WorkSample } from '../app/contoh-foto-video/samples'
+import type { PriceCategory } from '../app/harga/packages'
+import type { ProductionService } from '../app/layanan/services'
 import { defaultCmsContent } from './cms-defaults'
-import type { CmsContent, StudioMediaAsset } from './cms-types'
+import type {
+  AboutContent,
+  CmsContent,
+  ContactSettings,
+  CtaBandContent,
+  HeroContent,
+  SelectedWorkItem,
+  SocialPostItem,
+  StudioMediaAsset,
+} from './cms-types'
+import { createAdminSupabaseClient } from './supabase/admin'
+import { hasSupabaseAdminConfig, hasSupabaseConfig } from './supabase/config'
+import { createPublicSupabaseClient } from './supabase/public'
 
-const DATA_DIR = path.join(process.cwd(), 'data')
-const CMS_FILE = path.join(DATA_DIR, 'cms-content.json')
+export const STUDIO_MEDIA_BUCKET = 'studio-media'
+const STUDIO_UPLOAD_FOLDER = 'uploads'
 const PUBLIC_DIR = path.join(process.cwd(), 'public')
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif'])
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm'])
+
+export class CmsValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CmsValidationError'
+  }
+}
 
 function cloneDefaults(): CmsContent {
   return JSON.parse(JSON.stringify(defaultCmsContent)) as CmsContent
 }
 
-export async function readCmsContent(): Promise<CmsContent> {
-  try {
-    const raw = await fs.readFile(CMS_FILE, 'utf8')
-    const parsed = JSON.parse(raw) as Partial<CmsContent>
-    const base = cloneDefaults()
-    return {
-      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : base.updatedAt,
-      contact: { ...base.contact, ...(parsed.contact ?? {}) },
-      hero: { ...base.hero, ...(parsed.hero ?? {}) },
-      about: { ...base.about, ...(parsed.about ?? {}) },
-      ctaBand: { ...base.ctaBand, ...(parsed.ctaBand ?? {}) },
-      works: Array.isArray(parsed.works) ? parsed.works : base.works,
-      services: Array.isArray(parsed.services) ? parsed.services : base.services,
-      priceCategories: Array.isArray(parsed.priceCategories) ? parsed.priceCategories : base.priceCategories,
-      workSamples: Array.isArray(parsed.workSamples) ? parsed.workSamples : base.workSamples,
-      socialGallery: Array.isArray(parsed.socialGallery) ? parsed.socialGallery : base.socialGallery,
+function assertUniqueKeys<T>(items: T[], getKey: (item: T) => string, label: string) {
+  const seen = new Set<string>()
+  for (const item of items) {
+    const key = getKey(item).trim()
+    if (!key) {
+      throw new CmsValidationError(`Setiap item ${label} wajib memiliki identitas/slug yang tidak kosong.`)
     }
-  } catch {
+    if (seen.has(key)) {
+      throw new CmsValidationError(`Terdapat duplikat ${label} dengan kunci "${key}".`)
+    }
+    seen.add(key)
+  }
+}
+
+function validateCmsContent(content: CmsContent): CmsContent {
+  const works = Array.isArray(content.works) ? content.works : []
+  const services = Array.isArray(content.services) ? content.services : []
+  const priceCategories = Array.isArray(content.priceCategories) ? content.priceCategories : []
+  const workSamples = Array.isArray(content.workSamples) ? content.workSamples : []
+  const socialGallery = Array.isArray(content.socialGallery) ? content.socialGallery : []
+
+  assertUniqueKeys(works, item => item.id, 'Karya Pilihan')
+  assertUniqueKeys(services, item => item.slug, 'Layanan')
+  assertUniqueKeys(priceCategories, item => item.slug, 'Kategori Harga')
+  assertUniqueKeys(workSamples, item => item.slug, 'Contoh Portofolio')
+  assertUniqueKeys(socialGallery, item => item.shortcode, 'Galeri Instagram')
+
+  return {
+    ...content,
+    works,
+    services,
+    priceCategories,
+    workSamples,
+    socialGallery,
+  }
+}
+
+export async function readCmsContent(options?: { strict?: boolean }): Promise<CmsContent> {
+  const strict = Boolean(options?.strict)
+
+  if (!hasSupabaseConfig()) {
+    if (strict) {
+      throw new Error('Konfigurasi Supabase belum tersedia di environment server.')
+    }
+    return cloneDefaults()
+  }
+
+  try {
+    const supabase = createPublicSupabaseClient()
+
+    const [
+      settingsRes,
+      worksRes,
+      servicesRes,
+      pricesRes,
+      samplesRes,
+      socialRes,
+    ] = await Promise.all([
+      supabase
+        .from('site_settings')
+        .select('contact, hero, about, cta_band, updated_at')
+        .eq('id', 1)
+        .maybeSingle(),
+      supabase
+        .from('works')
+        .select('item_key, num, type, title, src, alt')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true }),
+      supabase
+        .from('services')
+        .select('slug, name, eyebrow, summary, detail_title, description, cta_title, scope, timeline, image, image_alt')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true }),
+      supabase
+        .from('price_categories')
+        .select('slug, name, eyebrow, summary, description, factors, facts, packages, image, image_alt')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true }),
+      supabase
+        .from('work_samples')
+        .select('slug, label, title, description, context, details, facts, gallery, src, alt')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true }),
+      supabase
+        .from('social_gallery')
+        .select('shortcode, image, video, alt, caption')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true }),
+    ])
+
+    const queryError =
+      settingsRes.error ??
+      worksRes.error ??
+      servicesRes.error ??
+      pricesRes.error ??
+      samplesRes.error ??
+      socialRes.error
+
+    if (queryError) {
+      throw new Error(queryError.message)
+    }
+
+    const base = cloneDefaults()
+    if (!settingsRes.data) {
+      return base
+    }
+
+    const contact = (settingsRes.data.contact ?? {}) as Partial<ContactSettings>
+    const hero = (settingsRes.data.hero ?? {}) as Partial<HeroContent>
+    const about = (settingsRes.data.about ?? {}) as Partial<AboutContent>
+    const ctaBand = (settingsRes.data.cta_band ?? {}) as Partial<CtaBandContent>
+
+    const works: SelectedWorkItem[] = (worksRes.data ?? []).map(row => ({
+      id: row.item_key,
+      num: row.num,
+      type: row.type,
+      title: row.title,
+      src: row.src,
+      alt: row.alt,
+    }))
+
+    const services: ProductionService[] = (servicesRes.data ?? []).map(row => ({
+      slug: row.slug,
+      name: row.name,
+      eyebrow: row.eyebrow,
+      summary: row.summary,
+      detailTitle: row.detail_title,
+      description: row.description,
+      ctaTitle: row.cta_title,
+      scope: Array.isArray(row.scope) ? (row.scope as string[]) : [],
+      timeline: Array.isArray(row.timeline) ? (row.timeline as ProductionService['timeline']) : [],
+      image: row.image,
+      imageAlt: row.image_alt,
+    }))
+
+    const priceCategories: PriceCategory[] = (pricesRes.data ?? []).map(row => ({
+      slug: row.slug,
+      name: row.name,
+      eyebrow: row.eyebrow,
+      summary: row.summary,
+      description: row.description,
+      factors: Array.isArray(row.factors) ? (row.factors as PriceCategory['factors']) : [],
+      facts: Array.isArray(row.facts) ? (row.facts as PriceCategory['facts']) : [],
+      packages: Array.isArray(row.packages) ? (row.packages as PriceCategory['packages']) : [],
+      image: row.image,
+      imageAlt: row.image_alt,
+    }))
+
+    const workSamples: WorkSample[] = (samplesRes.data ?? []).map(row => ({
+      slug: row.slug,
+      label: row.label,
+      title: row.title,
+      description: row.description,
+      context: row.context,
+      details: Array.isArray(row.details) ? (row.details as WorkSample['details']) : [],
+      facts: Array.isArray(row.facts) ? (row.facts as WorkSample['facts']) : [],
+      gallery: Array.isArray(row.gallery) ? (row.gallery as WorkSample['gallery']) : [],
+      src: row.src,
+      alt: row.alt,
+    }))
+
+    const socialGallery: SocialPostItem[] = (socialRes.data ?? []).map(row => ({
+      shortcode: row.shortcode,
+      image: row.image,
+      ...(row.video ? { video: row.video } : {}),
+      alt: row.alt,
+      caption: row.caption,
+    }))
+
+    return {
+      updatedAt: typeof settingsRes.data.updated_at === 'string' ? settingsRes.data.updated_at : base.updatedAt,
+      contact: { ...base.contact, ...contact },
+      hero: { ...base.hero, ...hero },
+      about: { ...base.about, ...about },
+      ctaBand: { ...base.ctaBand, ...ctaBand },
+      works,
+      services,
+      priceCategories,
+      workSamples,
+      socialGallery,
+    }
+  } catch (error) {
+    if (strict) {
+      throw error
+    }
+    console.error('Gagal membaca konten CMS dari Supabase, menggunakan data bawaan:', error)
     return cloneDefaults()
   }
 }
 
-export async function writeCmsContent(content: CmsContent): Promise<CmsContent> {
-  await fs.mkdir(DATA_DIR, { recursive: true })
-  const next: CmsContent = {
-    ...content,
-    updatedAt: new Date().toISOString(),
+async function syncListTable(
+  supabase: SupabaseClient,
+  table: string,
+  keyColumn: string,
+  rows: Record<string, unknown>[],
+) {
+  const { data: existingRows, error: fetchError } = await supabase
+    .from(table)
+    .select(`id, ${keyColumn}`)
+
+  if (fetchError) {
+    throw new Error(`Gagal membaca tabel ${table}: ${fetchError.message}`)
   }
-  await fs.writeFile(CMS_FILE, JSON.stringify(next, null, 2), 'utf8')
-  return next
+
+  const incomingKeys = new Set(rows.map(row => String(row[keyColumn])))
+  const existing = (existingRows ?? []) as unknown as Array<Record<string, unknown>>
+  const removedIds = existing
+    .filter(row => !incomingKeys.has(String(row[keyColumn])))
+    .map(row => Number(row.id))
+
+  if (removedIds.length > 0) {
+    const { error: deleteError } = await supabase
+      .from(table)
+      .delete()
+      .in('id', removedIds)
+
+    if (deleteError) {
+      throw new Error(`Gagal menghapus data lama di ${table}: ${deleteError.message}`)
+    }
+  }
+
+  if (rows.length > 0) {
+    const { error: upsertError } = await supabase
+      .from(table)
+      .upsert(rows, { onConflict: keyColumn })
+
+    if (upsertError) {
+      throw new Error(`Gagal menyimpan data di ${table}: ${upsertError.message}`)
+    }
+  }
+}
+
+export async function writeCmsContent(content: CmsContent): Promise<CmsContent> {
+  const validated = validateCmsContent(content)
+  const supabase = createAdminSupabaseClient()
+  const now = new Date().toISOString()
+
+  const { error: settingsError } = await supabase
+    .from('site_settings')
+    .upsert(
+      {
+        id: 1,
+        contact: validated.contact,
+        hero: validated.hero,
+        about: validated.about,
+        cta_band: validated.ctaBand,
+        updated_at: now,
+      },
+      { onConflict: 'id' },
+    )
+
+  if (settingsError) {
+    throw new Error(`Gagal menyimpan pengaturan situs: ${settingsError.message}`)
+  }
+
+  await syncListTable(
+    supabase,
+    'works',
+    'item_key',
+    validated.works.map((item, idx) => ({
+      item_key: item.id.trim(),
+      num: item.num,
+      type: item.type,
+      title: item.title,
+      src: item.src,
+      alt: item.alt,
+      sort_order: idx,
+      updated_at: now,
+    })),
+  )
+
+  await syncListTable(
+    supabase,
+    'services',
+    'slug',
+    validated.services.map((item, idx) => ({
+      slug: item.slug.trim(),
+      name: item.name,
+      eyebrow: item.eyebrow,
+      summary: item.summary,
+      detail_title: item.detailTitle,
+      description: item.description,
+      cta_title: item.ctaTitle,
+      scope: item.scope,
+      timeline: item.timeline,
+      image: item.image,
+      image_alt: item.imageAlt,
+      sort_order: idx,
+      updated_at: now,
+    })),
+  )
+
+  await syncListTable(
+    supabase,
+    'price_categories',
+    'slug',
+    validated.priceCategories.map((item, idx) => ({
+      slug: item.slug.trim(),
+      name: item.name,
+      eyebrow: item.eyebrow,
+      summary: item.summary,
+      description: item.description,
+      factors: item.factors,
+      facts: item.facts,
+      packages: item.packages,
+      image: item.image,
+      image_alt: item.imageAlt,
+      sort_order: idx,
+      updated_at: now,
+    })),
+  )
+
+  await syncListTable(
+    supabase,
+    'work_samples',
+    'slug',
+    validated.workSamples.map((item, idx) => ({
+      slug: item.slug.trim(),
+      label: item.label,
+      title: item.title,
+      description: item.description,
+      context: item.context,
+      details: item.details,
+      facts: item.facts,
+      gallery: item.gallery,
+      src: item.src,
+      alt: item.alt,
+      sort_order: idx,
+      updated_at: now,
+    })),
+  )
+
+  await syncListTable(
+    supabase,
+    'social_gallery',
+    'shortcode',
+    validated.socialGallery.map((item, idx) => ({
+      shortcode: item.shortcode.trim(),
+      image: item.image,
+      video: item.video ? item.video : null,
+      alt: item.alt,
+      caption: item.caption,
+      sort_order: idx,
+      updated_at: now,
+    })),
+  )
+
+  return {
+    ...validated,
+    updatedAt: now,
+  }
 }
 
 export async function resetCmsContent(): Promise<CmsContent> {
-  await fs.mkdir(DATA_DIR, { recursive: true })
-  const next = cloneDefaults()
-  next.updatedAt = new Date().toISOString()
-  await fs.writeFile(CMS_FILE, JSON.stringify(next, null, 2), 'utf8')
-  return next
+  return writeCmsContent(cloneDefaults())
 }
 
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif'])
-const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm'])
-
-export async function listPublicMediaAssets(): Promise<StudioMediaAsset[]> {
+async function listLocalStaticAssets(): Promise<StudioMediaAsset[]> {
   const assets: StudioMediaAsset[] = []
 
   async function walk(currentDir: string, relativePrefix: string) {
@@ -85,4 +425,57 @@ export async function listPublicMediaAssets(): Promise<StudioMediaAsset[]> {
 
   await walk(PUBLIC_DIR, '')
   return assets.sort((a, b) => a.url.localeCompare(b.url))
+}
+
+async function listSupabaseStorageAssets(): Promise<StudioMediaAsset[]> {
+  if (!hasSupabaseAdminConfig()) {
+    return []
+  }
+
+  try {
+    const supabase = createAdminSupabaseClient()
+    const { data, error } = await supabase.storage
+      .from(STUDIO_MEDIA_BUCKET)
+      .list(STUDIO_UPLOAD_FOLDER, {
+        limit: 200,
+        sortBy: { column: 'created_at', order: 'desc' },
+      })
+
+    if (error || !data) {
+      return []
+    }
+
+    const uploaded: StudioMediaAsset[] = []
+    for (const item of data) {
+      if (!item.name || item.name.startsWith('.')) continue
+      const ext = path.extname(item.name).toLowerCase()
+      const isImage = IMAGE_EXTENSIONS.has(ext)
+      const isVideo = VIDEO_EXTENSIONS.has(ext)
+      if (!isImage && !isVideo) continue
+
+      const objectPath = `${STUDIO_UPLOAD_FOLDER}/${item.name}`
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from(STUDIO_MEDIA_BUCKET).getPublicUrl(objectPath)
+
+      uploaded.push({
+        url: publicUrl,
+        name: item.name,
+        folder: STUDIO_MEDIA_BUCKET,
+        kind: isVideo ? 'video' : 'image',
+      })
+    }
+
+    return uploaded
+  } catch {
+    return []
+  }
+}
+
+export async function listPublicMediaAssets(): Promise<StudioMediaAsset[]> {
+  const [storageAssets, localAssets] = await Promise.all([
+    listSupabaseStorageAssets(),
+    listLocalStaticAssets(),
+  ])
+  return [...storageAssets, ...localAssets]
 }

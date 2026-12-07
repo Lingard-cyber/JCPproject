@@ -1,12 +1,10 @@
 import type { Metadata } from 'next'
-import Link from '../../components/SiteLink'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import SiteFooter from '../../components/SiteFooter'
 import SiteHeader from '../../components/SiteHeader'
-import { whatsappLink } from '../../contact'
 import { readCmsContent } from '../../../lib/cms-store'
-import SampleViewer from '../../components/SampleViewer'
+import PortfolioHeroExperience from '../../components/PortfolioHeroExperience'
 import PortfolioApproach from '../../components/PortfolioApproach'
 import PortfolioProjectPicker from '../../components/PortfolioProjectPicker'
 
@@ -42,24 +40,11 @@ export default async function SamplePage({ params }: SamplePageProps) {
       whatsappNumber={content.contact.whatsappNumber}
     />
     <main id="main" className="service-detail-page portfolio-detail-page reference-page">
-      <section className="service-detail-hero">
-        <div className="service-detail-copy">
-          <nav className="service-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{sample.label}</span>
-          </nav>
-          <p className="np-section-tag">Contoh foto dan video · 0{sampleIndex + 1}</p>
-          <h1>{sample.title}</h1>
-          <p className="service-detail-summary">{sample.description}</p>
-          <div className="portfolio-hero-actions">
-            <a href={whatsappLink(`Halo, saya ingin mendiskusikan proyek serupa dengan contoh ${sample.label}.`, content.contact.whatsappNumber)} className="np-btn-primary" target="_blank" rel="noreferrer">Diskusikan proyek serupa</a>
-            <a className="price-secondary-link" href="#pendekatan-visual">Lihat pendekatan <span aria-hidden="true">↓</span></a>
-          </div>
-          <div className="portfolio-facts" aria-label="Detail produksi">
-            {sample.facts.map(fact => <div className="portfolio-fact" key={fact.label}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
-          </div>
-        </div>
-        <SampleViewer src={sample.src} alt={sample.alt} label={sample.label} />
-      </section>
+      <PortfolioHeroExperience
+        sample={sample}
+        sampleIndex={sampleIndex}
+        whatsappNumber={content.contact.whatsappNumber}
+      />
       <PortfolioApproach sample={sample} />
       <section className="service-detail-more">
         <div className="service-more-heading">

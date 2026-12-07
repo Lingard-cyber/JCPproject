@@ -129,7 +129,7 @@ export default function MediaPickerModal({
                 id="media-search-input"
                 type="search"
                 className="np-admin-input"
-                placeholder="Cari di /social, /references, /uploads..."
+                placeholder="Cari di /social, /references, atau Supabase Storage..."
                 value={search}
                 onChange={event => setSearch(event.target.value)}
               />

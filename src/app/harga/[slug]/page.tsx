@@ -7,6 +7,7 @@ import SiteHeader from '../../components/SiteHeader'
 import { whatsappLink } from '../../contact'
 import { readCmsContent } from '../../../lib/cms-store'
 import PriceEstimator from '../../components/PriceEstimator'
+import ServicePageBackdrop from '../../components/ServicePageBackdrop'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,6 +39,7 @@ export default async function PricePage({ params }: PricePageProps) {
     />
     <main id="main" className="service-detail-page price-detail-page reference-page">
       <section className="service-detail-hero">
+        <ServicePageBackdrop wrapped />
         <div className="service-detail-copy">
           <nav className="service-breadcrumb" aria-label="Breadcrumb">
             <Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">{category.name}</span>
