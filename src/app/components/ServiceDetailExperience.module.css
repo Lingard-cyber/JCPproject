@@ -1515,6 +1515,7 @@
 
 .flowNodeTop {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1852,12 +1853,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
+  padding: 10px 14px;
   border: 1px solid rgba(196, 181, 253, 0.28);
   border-radius: 999px;
   background: #140c1c;
   color: #ffffff;
-  font: 500 13px/1.2 'DM Sans', sans-serif;
+  font: 500 13px/1.35 'DM Sans', sans-serif;
   text-align: left;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
@@ -1920,8 +1921,8 @@
   outline-color: #c4b5fd;
 }
 
-/* Intermediate Tablet & Small Laptop State (641px to 1120px) */
-@media (max-width: 1120px) {
+/* Intermediate Tablet & Small Laptop State (641px to 1180px) */
+@media (max-width: 1180px) {
   .flowHeader {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
@@ -2021,10 +2022,21 @@
   }
 }
 
+@media (max-width: 780px) {
+  .channelCatalogGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  .channelSocialFrame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Mobile Layout (<= 640px) */
 @media (max-width: 640px) {
   .heroSection {
-    padding: 96px 20px 48px;
+    padding: 96px var(--px) 48px;
   }
 
   .heroSpecs {
@@ -2055,7 +2067,7 @@
   }
 
   .aboutSection {
-    padding: 52px 20px;
+    padding: 52px var(--px);
   }
 
   .scopeList {
@@ -2065,10 +2077,6 @@
   .channelCatalogGrid {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
-  }
-
-  .channelSocialFrame {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .channelBannerFrame {
@@ -2081,7 +2089,7 @@
   }
 
   .flowSection {
-    padding: 52px 20px;
+    padding: 52px var(--px);
   }
 
   .flowStepButtons {
@@ -2090,7 +2098,30 @@
   }
 
   .briefSection {
-    padding: 52px 20px;
+    padding: 52px var(--px);
+  }
+}
+
+@media (max-width: 480px) {
+  .stageModeTabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stageModeBtn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .stageFooterActions {
+    width: 100%;
+  }
+
+  .stagePinBtn,
+  .stageGoBrief {
+    flex: 1 1 160px;
+    justify-content: center;
+    text-align: center;
   }
 }
 

@@ -1811,6 +1811,7 @@
   padding: 14px 20px;
   border-top: 1px solid var(--adm-hairline);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
 }
@@ -2087,6 +2088,48 @@
   .np-adm-live-preview-media {
     width: 100%;
     max-width: 220px;
+  }
+
+  .np-adm-tabs {
+    width: 100%;
+  }
+
+  .np-adm-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .np-adm-drawer-head,
+  .np-admin-dialog-head {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  .np-adm-drawer-body,
+  .np-admin-dialog-body {
+    padding: 16px;
+  }
+
+  .np-admin-dialog {
+    max-height: 92dvh;
+  }
+
+  .np-admin-dialog-foot {
+    padding: 12px 16px;
+  }
+
+  .np-admin-dialog-foot > button {
+    flex: 1 1 120px;
+  }
+
+  .np-admin-content {
+    padding: 14px;
+  }
+
+  .np-admin-panel {
+    padding: 16px;
   }
 }
 

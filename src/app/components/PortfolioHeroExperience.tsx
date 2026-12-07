@@ -108,7 +108,7 @@ export default function PortfolioHeroExperience({
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/#karya">Contoh foto dan video</Link>
+            <Link href="/#work">Contoh foto dan video</Link>
             <span aria-hidden="true">/</span>
             <span className={styles.breadcrumbCurrent} aria-current="page">
               {sample.label}
