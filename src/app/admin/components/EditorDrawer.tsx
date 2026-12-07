@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
-import { CloseIcon } from './AdminIcons'
+import { useRef, type ReactNode } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './AdminIcons'
+import { useDialogA11y } from './useDialogA11y'
 
 type EditorDrawerProps = {
   isOpen: boolean
@@ -26,21 +27,15 @@ export default function EditorDrawer({
   hasNext = false,
   children,
 }: EditorDrawerProps) {
+  const drawerRef = useRef<HTMLElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    if (!isOpen) return
-    closeBtnRef.current?.focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+  useDialogA11y({
+    isOpen,
+    containerRef: drawerRef,
+    initialFocusRef: closeBtnRef,
+    onClose,
+  })
 
   if (!isOpen) return null
 
@@ -53,38 +48,41 @@ export default function EditorDrawer({
       }}
     >
       <aside
+        ref={drawerRef}
         className="np-adm-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby="np-adm-drawer-title"
       >
         <div className="np-adm-drawer-head">
-          <div>
+          <div className="np-adm-drawer-title-group">
             <p className="np-admin-section-code">{codeLabel}</p>
             <h2 id="np-adm-drawer-title">{title}</h2>
           </div>
           <div className="np-admin-row-actions">
             {(onPrev || onNext) && (
-              <>
+              <div className="np-adm-drawer-pager" role="group" aria-label="Pindah antar item">
                 <button
                   type="button"
                   className="np-admin-btn-icon"
                   disabled={!hasPrev}
                   aria-label="Item sebelumnya"
+                  title="Item sebelumnya"
                   onClick={onPrev}
                 >
-                  Prev
+                  <ChevronLeftIcon />
                 </button>
                 <button
                   type="button"
                   className="np-admin-btn-icon"
                   disabled={!hasNext}
                   aria-label="Item berikutnya"
+                  title="Item berikutnya"
                   onClick={onNext}
                 >
-                  Next
+                  <ChevronRightIcon />
                 </button>
-              </>
+              </div>
             )}
             <button
               ref={closeBtnRef}

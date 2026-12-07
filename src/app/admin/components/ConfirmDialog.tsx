@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { useDialogA11y } from './useDialogA11y'
 
 type ConfirmDialogProps = {
   isOpen: boolean
@@ -21,21 +22,15 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    if (!isOpen) return
-    cancelRef.current?.focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onCancel])
+  useDialogA11y({
+    isOpen,
+    containerRef: dialogRef,
+    initialFocusRef: cancelRef,
+    onClose: onCancel,
+  })
 
   if (!isOpen) return null
 
@@ -48,6 +43,7 @@ export default function ConfirmDialog({
       }}
     >
       <div
+        ref={dialogRef}
         className="np-admin-dialog is-compact"
         role="alertdialog"
         aria-modal="true"
@@ -58,7 +54,9 @@ export default function ConfirmDialog({
           <h2 id="confirm-dialog-title">{title}</h2>
         </div>
         <div className="np-admin-dialog-body">
-          <p id="confirm-dialog-desc">{message}</p>
+          <p id="confirm-dialog-desc" className="np-admin-dialog-desc">
+            {message}
+          </p>
         </div>
         <div className="np-admin-dialog-foot">
           <button ref={cancelRef} type="button" className="np-admin-btn-secondary" onClick={onCancel}>

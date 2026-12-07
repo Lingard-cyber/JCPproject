@@ -5,6 +5,7 @@ import type { CmsContent } from '../../../../lib/cms-types'
 import type { ProductionService } from '../../../layanan/services'
 import type { PriceCategory } from '../../../harga/packages'
 import type { WorkSample } from '../../../contoh-foto-video/samples'
+import AdminTabs, { type AdminTabOption } from '../AdminTabs'
 import EditorDrawer from '../EditorDrawer'
 import {
   ArrowDownIcon,
@@ -17,6 +18,7 @@ import {
 
 type MediaRequest = {
   acceptVideo?: boolean
+  currentUrl?: string
   onSelect: (url: string) => void
 }
 
@@ -27,17 +29,181 @@ type CatalogEditorProps = {
   onRequestDelete: (label: string, onConfirm: () => void) => void
 }
 
+type MasterListItem = {
+  key: string
+  title: string
+  subtitle: string
+}
+
+function moveArrayItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction
+  if (target < 0 || target >= items.length) return items
+  const next = [...items]
+  const [moved] = next.splice(index, 1)
+  next.splice(target, 0, moved)
+  return next
+}
+
+function CatalogMasterList({
+  ariaLabel,
+  items,
+  activeIndex,
+  onSelect,
+  onMove,
+}: {
+  ariaLabel: string
+  items: MasterListItem[]
+  activeIndex: number
+  onSelect: (index: number) => void
+  onMove: (index: number, direction: -1 | 1) => void
+}) {
+  return (
+    <div className="np-admin-master-list" role="region" aria-label={ariaLabel}>
+      {items.map((item, idx) => {
+        const isSelected = idx === activeIndex
+        return (
+          <div
+            key={item.key}
+            className={`np-admin-master-row${isSelected ? ' is-selected' : ''}`}
+          >
+            <button
+              type="button"
+              className="np-admin-master-item"
+              aria-current={isSelected ? 'true' : undefined}
+              onClick={() => onSelect(idx)}
+            >
+              <strong>
+                {String(idx + 1).padStart(2, '0')} · {item.title}
+              </strong>
+              <span>{item.subtitle}</span>
+            </button>
+            <div className="np-admin-master-reorder">
+              <button
+                type="button"
+                className="np-admin-master-move-btn"
+                disabled={idx === 0}
+                aria-label={`Naikkan urutan ${item.title}`}
+                onClick={() => onMove(idx, -1)}
+              >
+                <ArrowUpIcon />
+              </button>
+              <button
+                type="button"
+                className="np-admin-master-move-btn"
+                disabled={idx === items.length - 1}
+                aria-label={`Turunkan urutan ${item.title}`}
+                onClick={() => onMove(idx, 1)}
+              >
+                <ArrowDownIcon />
+              </button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function FactsListEditor({
+  idPrefix,
+  title,
+  facts,
+  onChange,
+}: {
+  idPrefix: string
+  title: string
+  facts: { label: string; value: string }[]
+  onChange: (nextFacts: { label: string; value: string }[]) => void
+}) {
+  return (
+    <div className="np-adm-divider-block">
+      <div className="np-adm-block-head">
+        <div>
+          <h3>
+            {title} ({facts.length})
+          </h3>
+          <p className="np-admin-field-hint">Ditampilkan sebagai ringkasan cepat di bagian atas halaman detail.</p>
+        </div>
+        <button
+          type="button"
+          className="np-admin-btn-secondary"
+          onClick={() => onChange([...facts, { label: 'Label baru', value: 'Nilai ringkas' }])}
+        >
+          <PlusIcon />
+          <span>Tambah Fakta</span>
+        </button>
+      </div>
+
+      {facts.length === 0 ? (
+        <p className="np-admin-field-hint">Belum ada fakta ringkas. Klik Tambah Fakta untuk mengisi.</p>
+      ) : (
+        <div className="np-adm-inline-list">
+          {facts.map((fact, idx) => (
+            <div key={`${idPrefix}-fact-${idx}`} className="np-adm-fact-row">
+              <span className="np-adm-row-num" aria-hidden="true">
+                {String(idx + 1).padStart(2, '0')}
+              </span>
+              <div className="np-adm-fact-inputs">
+                <label htmlFor={`${idPrefix}-fact-label-${idx}`} className="sr-only">
+                  Label fakta {idx + 1}
+                </label>
+                <input
+                  id={`${idPrefix}-fact-label-${idx}`}
+                  className="np-admin-input"
+                  placeholder="Label (misal: Format)"
+                  value={fact.label}
+                  onChange={event => {
+                    const next = [...facts]
+                    next[idx] = { ...fact, label: event.target.value }
+                    onChange(next)
+                  }}
+                />
+                <label htmlFor={`${idPrefix}-fact-val-${idx}`} className="sr-only">
+                  Nilai fakta {idx + 1}
+                </label>
+                <input
+                  id={`${idPrefix}-fact-val-${idx}`}
+                  className="np-admin-input"
+                  placeholder="Nilai (misal: Foto & video)"
+                  value={fact.value}
+                  onChange={event => {
+                    const next = [...facts]
+                    next[idx] = { ...fact, value: event.target.value }
+                    onChange(next)
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className="np-adm-table-btn is-danger"
+                aria-label={`Hapus fakta ${fact.label || idx + 1}`}
+                onClick={() => onChange(facts.filter((_, i) => i !== idx))}
+              >
+                <TrashIcon />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+type ServiceTab = 'info' | 'workflow'
+
 export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete }: CatalogEditorProps) {
   const services = content.services
-  const [selectedSlug, setSelectedSlug] = useState<string>(services[0]?.slug ?? '')
-  const [tab, setTab] = useState<'info' | 'workflow'>('info')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [tab, setTab] = useState<ServiceTab>('info')
   const [editingStepIdx, setEditingStepIdx] = useState<number | null>(null)
 
-  const activeIndex = Math.max(
-    0,
-    services.findIndex(item => item.slug === selectedSlug),
-  )
+  const activeIndex = services.length > 0 ? Math.min(selectedIndex, services.length - 1) : 0
   const active = services[activeIndex]
+
+  const serviceTabs: AdminTabOption<ServiceTab>[] = [
+    { id: 'info', label: 'Info & Foto Utama' },
+    { id: 'workflow', label: 'Cakupan & Timeline', badge: active?.timeline.length ?? 0 },
+  ]
 
   function updateService(patch: Partial<ProductionService>) {
     if (!active) return
@@ -64,20 +230,30 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
       image: '/hero-studio-background.png',
       imageAlt: 'Ilustrasi layanan produksi baru',
     }
-    onChange({ ...content, services: [...services, created] })
-    setSelectedSlug(slug)
+    const next = [...services, created]
+    onChange({ ...content, services: next })
+    setSelectedIndex(next.length - 1)
     setTab('info')
+    setEditingStepIdx(null)
+  }
+
+  function moveService(index: number, direction: -1 | 1) {
+    const next = moveArrayItem(services, index, direction)
+    if (next === services) return
+    onChange({ ...content, services: next })
+    if (activeIndex === index) {
+      setSelectedIndex(index + direction)
+    } else if (activeIndex === index + direction) {
+      setSelectedIndex(index)
+    }
   }
 
   function moveTimelineStep(index: number, direction: -1 | 1) {
     if (!active) return
-    const target = index + direction
-    if (target < 0 || target >= active.timeline.length) return
-    const next = [...active.timeline]
-    const [moved] = next.splice(index, 1)
-    next.splice(target, 0, moved)
+    const next = moveArrayItem(active.timeline, index, direction)
+    if (next === active.timeline) return
     updateService({ timeline: next })
-    if (editingStepIdx === index) setEditingStepIdx(target)
+    if (editingStepIdx === index) setEditingStepIdx(index + direction)
   }
 
   const editingStep = active && editingStepIdx !== null ? active.timeline[editingStepIdx] ?? null : null
@@ -87,7 +263,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
       <div className="np-admin-panel-header">
         <div>
           <h2 id="services-editor-heading">Layanan Produksi</h2>
-          <p>Mengatur daftar kartu layanan di beranda sekaligus isi halaman detail `/layanan/[slug]`.</p>
+          <p>Mengatur kartu layanan di beranda sekaligus konten halaman detail `/layanan/[slug]`.</p>
         </div>
         <button type="button" className="np-admin-btn-primary" onClick={addService}>
           <PlusIcon />
@@ -105,57 +281,31 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
         </div>
       ) : (
         <div className="np-admin-split">
-          <div className="np-admin-master-list" role="listbox" aria-label="Pilih layanan untuk diedit">
-            {services.map((service, idx) => {
-              const isSelected = idx === activeIndex
-              return (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  key={`${service.slug}-${idx}`}
-                  className={`np-admin-master-item${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => {
-                    setSelectedSlug(service.slug)
-                    setEditingStepIdx(null)
-                  }}
-                >
-                  <div>
-                    <strong>
-                      {String(idx + 1).padStart(2, '0')} · {service.name}
-                    </strong>
-                    <span>
-                      /layanan/{service.slug} · {service.timeline.length} tahap
-                    </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+          <CatalogMasterList
+            ariaLabel="Daftar layanan untuk disunting"
+            activeIndex={activeIndex}
+            items={services.map((service, idx) => ({
+              key: `svc-${idx}`,
+              title: service.name || 'Layanan tanpa nama',
+              subtitle: `/layanan/${service.slug || '-'} · ${service.timeline.length} tahap`,
+            }))}
+            onSelect={idx => {
+              setSelectedIndex(idx)
+              setEditingStepIdx(null)
+            }}
+            onMove={moveService}
+          />
 
           {active && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+            <div className="np-admin-detail-pane">
               <div className="np-adm-block-head">
-                <div className="np-adm-tabs" role="tablist" aria-label="Tab detail layanan">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'info'}
-                    className={`np-adm-tab${tab === 'info' ? ' is-active' : ''}`}
-                    onClick={() => setTab('info')}
-                  >
-                    Info &amp; Foto Utama
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'workflow'}
-                    className={`np-adm-tab${tab === 'workflow' ? ' is-active' : ''}`}
-                    onClick={() => setTab('workflow')}
-                  >
-                    Cakupan &amp; Timeline ({active.timeline.length})
-                  </button>
-                </div>
+                <AdminTabs
+                  idPrefix="svc"
+                  ariaLabel="Tab detail layanan"
+                  tabs={serviceTabs}
+                  activeTab={tab}
+                  onChange={setTab}
+                />
 
                 <button
                   type="button"
@@ -164,7 +314,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                     onRequestDelete(`Hapus layanan "${active.name}"?`, () => {
                       const next = services.filter((_, idx) => idx !== activeIndex)
                       onChange({ ...content, services: next })
-                      setSelectedSlug(next[0]?.slug ?? '')
+                      setSelectedIndex(Math.max(0, activeIndex - 1))
                       setEditingStepIdx(null)
                     })
                   }
@@ -175,7 +325,12 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
               </div>
 
               {tab === 'info' && (
-                <>
+                <div
+                  id="svc-panel-info"
+                  role="tabpanel"
+                  aria-labelledby="svc-tab-info"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-admin-media-box">
                     <div className="np-admin-thumb">
                       {active.image ? (
@@ -199,6 +354,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                           onClick={() =>
                             onPickMedia({
                               acceptVideo: false,
+                              currentUrl: active.image,
                               onSelect: url => updateService({ image: url }),
                             })
                           }
@@ -226,11 +382,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                         id="svc-slug"
                         className="np-admin-input"
                         value={active.slug}
-                        onChange={event => {
-                          const nextSlug = event.target.value
-                          updateService({ slug: nextSlug })
-                          setSelectedSlug(nextSlug)
-                        }}
+                        onChange={event => updateService({ slug: event.target.value })}
                       />
                     </div>
                   </div>
@@ -296,11 +448,16 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                       />
                     </div>
                   </div>
-                </>
+                </div>
               )}
 
               {tab === 'workflow' && (
-                <>
+                <div
+                  id="svc-panel-workflow"
+                  role="tabpanel"
+                  aria-labelledby="svc-tab-workflow"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-adm-block-head">
                     <h3>Cakupan Layanan ({active.scope.length})</h3>
                     <button
@@ -313,51 +470,68 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                     </button>
                   </div>
 
-                  <div className="np-adm-table-wrap">
-                    <table className="np-adm-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">No.</th>
-                          <th scope="col">Poin Cakupan</th>
-                          <th scope="col" className="np-adm-col-actions">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {active.scope.map((scopeItem, sIdx) => (
-                          <tr key={`scope-${sIdx}`}>
-                            <td className="np-adm-col-num">0{sIdx + 1}</td>
-                            <td>
-                              <label htmlFor={`svc-scope-${sIdx}`} className="sr-only">
-                                Cakupan {sIdx + 1}
-                              </label>
-                              <input
-                                id={`svc-scope-${sIdx}`}
-                                className="np-admin-input"
-                                value={scopeItem}
-                                onChange={event => {
-                                  const nextScope = [...active.scope]
-                                  nextScope[sIdx] = event.target.value
-                                  updateService({ scope: nextScope })
-                                }}
-                              />
-                            </td>
-                            <td className="np-adm-col-actions">
-                              <button
-                                type="button"
-                                className="np-adm-table-btn is-danger"
-                                aria-label={`Hapus cakupan ${sIdx + 1}`}
-                                onClick={() =>
-                                  updateService({ scope: active.scope.filter((_, i) => i !== sIdx) })
-                                }
-                              >
-                                <TrashIcon />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  {active.scope.length === 0 ? (
+                    <p className="np-admin-field-hint">Belum ada poin cakupan layanan.</p>
+                  ) : (
+                    <ol className="np-adm-inline-list" aria-label="Poin cakupan layanan">
+                      {active.scope.map((scopeItem, sIdx) => (
+                        <li key={`scope-${sIdx}`} className="np-adm-inline-row">
+                          <span className="np-adm-row-num" aria-hidden="true">
+                            {String(sIdx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="np-adm-inline-input">
+                            <label htmlFor={`svc-scope-${sIdx}`} className="sr-only">
+                              Cakupan {sIdx + 1}
+                            </label>
+                            <input
+                              id={`svc-scope-${sIdx}`}
+                              className="np-admin-input"
+                              value={scopeItem}
+                              onChange={event => {
+                                const nextScope = [...active.scope]
+                                nextScope[sIdx] = event.target.value
+                                updateService({ scope: nextScope })
+                              }}
+                            />
+                          </div>
+                          <div className="np-adm-action-group">
+                            <button
+                              type="button"
+                              className="np-adm-table-btn"
+                              disabled={sIdx === 0}
+                              aria-label={`Naikkan cakupan ${sIdx + 1}`}
+                              onClick={() =>
+                                updateService({ scope: moveArrayItem(active.scope, sIdx, -1) })
+                              }
+                            >
+                              <ArrowUpIcon />
+                            </button>
+                            <button
+                              type="button"
+                              className="np-adm-table-btn"
+                              disabled={sIdx === active.scope.length - 1}
+                              aria-label={`Turunkan cakupan ${sIdx + 1}`}
+                              onClick={() =>
+                                updateService({ scope: moveArrayItem(active.scope, sIdx, 1) })
+                              }
+                            >
+                              <ArrowDownIcon />
+                            </button>
+                            <button
+                              type="button"
+                              className="np-adm-table-btn is-danger"
+                              aria-label={`Hapus cakupan ${sIdx + 1}`}
+                              onClick={() =>
+                                updateService({ scope: active.scope.filter((_, i) => i !== sIdx) })
+                              }
+                            >
+                              <TrashIcon />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
 
                   <div className="np-adm-divider-block">
                     <div className="np-adm-block-head">
@@ -419,6 +593,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                                   <button
                                     type="button"
                                     className="np-adm-table-btn is-edit"
+                                    aria-label={`Edit tahap ${step.title}`}
                                     onClick={() => setEditingStepIdx(tIdx)}
                                   >
                                     <EditIcon />
@@ -445,7 +620,7 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
                       </table>
                     </div>
                   </div>
-                </>
+                </div>
               )}
             </div>
           )}
@@ -499,18 +674,23 @@ export function ServicesEditor({ content, onChange, onPickMedia, onRequestDelete
   )
 }
 
+type PricingTab = 'info' | 'factors' | 'packages'
+
 export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete }: CatalogEditorProps) {
   const categories = content.priceCategories
-  const [selectedSlug, setSelectedSlug] = useState<string>(categories[0]?.slug ?? '')
-  const [tab, setTab] = useState<'info' | 'factors' | 'packages'>('info')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [tab, setTab] = useState<PricingTab>('info')
   const [editingFactorIdx, setEditingFactorIdx] = useState<number | null>(null)
   const [editingPkgIdx, setEditingPkgIdx] = useState<number | null>(null)
 
-  const activeIndex = Math.max(
-    0,
-    categories.findIndex(item => item.slug === selectedSlug),
-  )
+  const activeIndex = categories.length > 0 ? Math.min(selectedIndex, categories.length - 1) : 0
   const active = categories[activeIndex]
+
+  const pricingTabs: AdminTabOption<PricingTab>[] = [
+    { id: 'info', label: 'Info & Fakta' },
+    { id: 'factors', label: 'Faktor Biaya', badge: active?.factors.length ?? 0 },
+    { id: 'packages', label: 'Paket Tier', badge: active?.packages.length ?? 0 },
+  ]
 
   function updateCategory(patch: Partial<PriceCategory>) {
     if (!active) return
@@ -541,9 +721,23 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
       image: '/references/harga-event-confetti.jpg',
       imageAlt: 'Ilustrasi kategori harga baru',
     }
-    onChange({ ...content, priceCategories: [...categories, created] })
-    setSelectedSlug(slug)
+    const next = [...categories, created]
+    onChange({ ...content, priceCategories: next })
+    setSelectedIndex(next.length - 1)
     setTab('info')
+    setEditingFactorIdx(null)
+    setEditingPkgIdx(null)
+  }
+
+  function moveCategory(index: number, direction: -1 | 1) {
+    const next = moveArrayItem(categories, index, direction)
+    if (next === categories) return
+    onChange({ ...content, priceCategories: next })
+    if (activeIndex === index) {
+      setSelectedIndex(index + direction)
+    } else if (activeIndex === index + direction) {
+      setSelectedIndex(index)
+    }
   }
 
   const editingFactor = active && editingFactorIdx !== null ? active.factors[editingFactorIdx] ?? null : null
@@ -554,7 +748,7 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
       <div className="np-admin-panel-header">
         <div>
           <h2 id="pricing-editor-heading">Daftar Harga &amp; Paket Produksi</h2>
-          <p>Mengatur faktor estimasi biaya dan tier paket pada halaman `/harga/[slug]`.</p>
+          <p>Mengatur informasi harga, fakta ringkas, faktor biaya, dan tier paket pada halaman `/harga/[slug]`.</p>
         </div>
         <button type="button" className="np-admin-btn-primary" onClick={addCategory}>
           <PlusIcon />
@@ -572,67 +766,32 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
         </div>
       ) : (
         <div className="np-admin-split">
-          <div className="np-admin-master-list" role="listbox" aria-label="Pilih kategori harga">
-            {categories.map((cat, idx) => {
-              const isSelected = idx === activeIndex
-              return (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  key={`${cat.slug}-${idx}`}
-                  className={`np-admin-master-item${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => {
-                    setSelectedSlug(cat.slug)
-                    setEditingFactorIdx(null)
-                    setEditingPkgIdx(null)
-                  }}
-                >
-                  <div>
-                    <strong>
-                      {String(idx + 1).padStart(2, '0')} · {cat.name}
-                    </strong>
-                    <span>
-                      /harga/{cat.slug} · {cat.packages.length} paket
-                    </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+          <CatalogMasterList
+            ariaLabel="Pilih kategori harga"
+            activeIndex={activeIndex}
+            items={categories.map((cat, idx) => ({
+              key: `price-${idx}`,
+              title: cat.name || 'Kategori tanpa nama',
+              subtitle: `/harga/${cat.slug || '-'} · ${cat.packages.length} paket`,
+            }))}
+            onSelect={idx => {
+              setSelectedIndex(idx)
+              setEditingFactorIdx(null)
+              setEditingPkgIdx(null)
+            }}
+            onMove={moveCategory}
+          />
 
           {active && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+            <div className="np-admin-detail-pane">
               <div className="np-adm-block-head">
-                <div className="np-adm-tabs" role="tablist" aria-label="Tab detail harga">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'info'}
-                    className={`np-adm-tab${tab === 'info' ? ' is-active' : ''}`}
-                    onClick={() => setTab('info')}
-                  >
-                    Info Kategori
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'factors'}
-                    className={`np-adm-tab${tab === 'factors' ? ' is-active' : ''}`}
-                    onClick={() => setTab('factors')}
-                  >
-                    Faktor Biaya ({active.factors.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'packages'}
-                    className={`np-adm-tab${tab === 'packages' ? ' is-active' : ''}`}
-                    onClick={() => setTab('packages')}
-                  >
-                    Paket Tier ({active.packages.length})
-                  </button>
-                </div>
+                <AdminTabs
+                  idPrefix="price"
+                  ariaLabel="Tab detail harga"
+                  tabs={pricingTabs}
+                  activeTab={tab}
+                  onChange={setTab}
+                />
 
                 <button
                   type="button"
@@ -641,7 +800,7 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                     onRequestDelete(`Hapus kategori harga "${active.name}"?`, () => {
                       const next = categories.filter((_, idx) => idx !== activeIndex)
                       onChange({ ...content, priceCategories: next })
-                      setSelectedSlug(next[0]?.slug ?? '')
+                      setSelectedIndex(Math.max(0, activeIndex - 1))
                       setEditingFactorIdx(null)
                       setEditingPkgIdx(null)
                     })
@@ -653,10 +812,19 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
               </div>
 
               {tab === 'info' && (
-                <>
+                <div
+                  id="price-panel-info"
+                  role="tabpanel"
+                  aria-labelledby="price-tab-info"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-admin-media-box">
                     <div className="np-admin-thumb">
-                      <img src={active.image} alt={active.imageAlt || active.name} width={296} height={222} />
+                      {active.image ? (
+                        <img src={active.image} alt={active.imageAlt || active.name} width={296} height={222} />
+                      ) : (
+                        <span>Belum ada foto</span>
+                      )}
                     </div>
                     <div className="np-admin-field">
                       <label htmlFor="price-img">Gambar kategori harga</label>
@@ -673,6 +841,7 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                           onClick={() =>
                             onPickMedia({
                               acceptVideo: false,
+                              currentUrl: active.image,
                               onSelect: url => updateCategory({ image: url }),
                             })
                           }
@@ -700,10 +869,7 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                         id="price-slug"
                         className="np-admin-input"
                         value={active.slug}
-                        onChange={event => {
-                          updateCategory({ slug: event.target.value })
-                          setSelectedSlug(event.target.value)
-                        }}
+                        onChange={event => updateCategory({ slug: event.target.value })}
                       />
                     </div>
                   </div>
@@ -748,11 +914,23 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                       onChange={event => updateCategory({ description: event.target.value })}
                     />
                   </div>
-                </>
+
+                  <FactsListEditor
+                    idPrefix="price"
+                    title="Fakta Ringkas Hero"
+                    facts={active.facts}
+                    onChange={facts => updateCategory({ facts })}
+                  />
+                </div>
               )}
 
               {tab === 'factors' && (
-                <>
+                <div
+                  id="price-panel-factors"
+                  role="tabpanel"
+                  aria-labelledby="price-tab-factors"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-adm-block-head">
                     <h3>Faktor Penentu Biaya ({active.factors.length})</h3>
                     <button
@@ -779,7 +957,7 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                           <th scope="col">No.</th>
                           <th scope="col">Faktor &amp; Penjelasan</th>
                           <th scope="col">Tag</th>
-                          <th scope="col" className="np-adm-col-actions">Aksi</th>
+                          <th scope="col" className="np-adm-col-actions">Urutan &amp; Aksi</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -797,7 +975,32 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                               <div className="np-adm-action-group">
                                 <button
                                   type="button"
+                                  className="np-adm-table-btn"
+                                  disabled={fIdx === 0}
+                                  aria-label={`Naikkan faktor ${factor.title}`}
+                                  onClick={() => {
+                                    updateCategory({ factors: moveArrayItem(active.factors, fIdx, -1) })
+                                    if (editingFactorIdx === fIdx) setEditingFactorIdx(fIdx - 1)
+                                  }}
+                                >
+                                  <ArrowUpIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="np-adm-table-btn"
+                                  disabled={fIdx === active.factors.length - 1}
+                                  aria-label={`Turunkan faktor ${factor.title}`}
+                                  onClick={() => {
+                                    updateCategory({ factors: moveArrayItem(active.factors, fIdx, 1) })
+                                    if (editingFactorIdx === fIdx) setEditingFactorIdx(fIdx + 1)
+                                  }}
+                                >
+                                  <ArrowDownIcon />
+                                </button>
+                                <button
+                                  type="button"
                                   className="np-adm-table-btn is-edit"
+                                  aria-label={`Edit faktor ${factor.title}`}
                                   onClick={() => setEditingFactorIdx(fIdx)}
                                 >
                                   <EditIcon />
@@ -823,13 +1026,23 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                       </tbody>
                     </table>
                   </div>
-                </>
+                </div>
               )}
 
               {tab === 'packages' && (
-                <>
+                <div
+                  id="price-panel-packages"
+                  role="tabpanel"
+                  aria-labelledby="price-tab-packages"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-adm-block-head">
-                    <h3>Paket Tier ({active.packages.length})</h3>
+                    <div>
+                      <h3>Paket Tier ({active.packages.length})</h3>
+                      <p className="np-admin-field-hint">
+                        Paket dengan sorotan opsional otomatis tampil dengan kartu gelap di halaman harga.
+                      </p>
+                    </div>
                     <button
                       type="button"
                       className="np-admin-btn-secondary"
@@ -853,77 +1066,87 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
                     </button>
                   </div>
 
-                  <div className="np-adm-tier-strip" aria-label="Pratinjau kartu tier harga">
-                    {active.packages.map((pkg, pIdx) => (
-                      <div
-                        className={`np-adm-tier-preview-card${pkg.badge ? ' is-featured' : ''}`}
-                        key={`tier-prev-${pIdx}`}
-                      >
-                        <span className="np-adm-tier-num">
-                          {pkg.tier}
-                          {pkg.badge ? ` · ${pkg.badge}` : ''}
-                        </span>
-                        <h4>{pkg.name}</h4>
-                        <p>{pkg.description}</p>
-                      </div>
-                    ))}
-                  </div>
+                  {active.packages.length === 0 ? (
+                    <div className="np-admin-state-box">
+                      <h3>Belum ada paket tier</h3>
+                      <p>Tambahkan paket pertama agar pilihan tier harga tampil di halaman ini.</p>
+                    </div>
+                  ) : (
+                    <div className="np-adm-tier-grid">
+                      {active.packages.map((pkg, pIdx) => (
+                        <article
+                          className={`np-adm-tier-card${pkg.badge ? ' is-featured' : ''}${editingPkgIdx === pIdx ? ' is-editing' : ''}`}
+                          key={`tier-${pIdx}`}
+                        >
+                          <div className="np-adm-tier-card-top">
+                            <span className="np-adm-tier-num">{pkg.tier}</span>
+                            {pkg.badge && <span className="np-adm-tier-badge">{pkg.badge}</span>}
+                          </div>
 
-                  <div className="np-adm-table-wrap">
-                    <table className="np-adm-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Tier</th>
-                          <th scope="col">Paket &amp; Ringkasan</th>
-                          <th scope="col">Fitur</th>
-                          <th scope="col" className="np-adm-col-actions">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {active.packages.map((pkg, pIdx) => (
-                          <tr key={`pkg-${pIdx}`} className={editingPkgIdx === pIdx ? 'is-editing' : undefined}>
-                            <td className="np-adm-col-num">{pkg.tier}</td>
-                            <td>
-                              <p className="np-adm-cell-title">
-                                {pkg.name}
-                                {pkg.badge ? ` (${pkg.badge})` : ''}
-                              </p>
-                              <p className="np-adm-cell-sub">{pkg.description}</p>
-                            </td>
-                            <td>
-                              <span className="np-adm-chip">{pkg.features.length} item</span>
-                            </td>
-                            <td className="np-adm-col-actions">
-                              <div className="np-adm-action-group">
-                                <button
-                                  type="button"
-                                  className="np-adm-table-btn is-edit"
-                                  onClick={() => setEditingPkgIdx(pIdx)}
-                                >
-                                  <EditIcon />
-                                  <span>Edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="np-adm-table-btn is-danger"
-                                  aria-label={`Hapus paket ${pkg.name}`}
-                                  onClick={() => {
-                                    if (editingPkgIdx === pIdx) setEditingPkgIdx(null)
-                                    updateCategory({
-                                      packages: active.packages.filter((_, idx) => idx !== pIdx),
-                                    })
-                                  }}
-                                >
-                                  <TrashIcon />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
+                          <h4>{pkg.name}</h4>
+                          <p className="np-adm-tier-desc">{pkg.description}</p>
+
+                          <p className="np-adm-tier-meta">
+                            {pkg.features.length} cakupan · CTA: {pkg.action}
+                          </p>
+
+                          <div className="np-adm-tier-actions">
+                            <div className="np-adm-action-group">
+                              <button
+                                type="button"
+                                className="np-adm-table-btn"
+                                disabled={pIdx === 0}
+                                aria-label={`Naikkan urutan paket ${pkg.name}`}
+                                onClick={() => {
+                                  updateCategory({ packages: moveArrayItem(active.packages, pIdx, -1) })
+                                  if (editingPkgIdx === pIdx) setEditingPkgIdx(pIdx - 1)
+                                }}
+                              >
+                                <ArrowUpIcon />
+                              </button>
+                              <button
+                                type="button"
+                                className="np-adm-table-btn"
+                                disabled={pIdx === active.packages.length - 1}
+                                aria-label={`Turunkan urutan paket ${pkg.name}`}
+                                onClick={() => {
+                                  updateCategory({ packages: moveArrayItem(active.packages, pIdx, 1) })
+                                  if (editingPkgIdx === pIdx) setEditingPkgIdx(pIdx + 1)
+                                }}
+                              >
+                                <ArrowDownIcon />
+                              </button>
+                            </div>
+                            <div className="np-adm-action-group">
+                              <button
+                                type="button"
+                                className="np-adm-table-btn is-edit"
+                                aria-label={`Edit paket ${pkg.name}`}
+                                onClick={() => setEditingPkgIdx(pIdx)}
+                              >
+                                <EditIcon />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="np-adm-table-btn is-danger"
+                                aria-label={`Hapus paket ${pkg.name}`}
+                                onClick={() => {
+                                  if (editingPkgIdx === pIdx) setEditingPkgIdx(null)
+                                  updateCategory({
+                                    packages: active.packages.filter((_, idx) => idx !== pIdx),
+                                  })
+                                }}
+                              >
+                                <TrashIcon />
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -1103,17 +1326,23 @@ export function PricingEditor({ content, onChange, onPickMedia, onRequestDelete 
   )
 }
 
+type SampleTab = 'info' | 'approach' | 'gallery'
+
 export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete }: CatalogEditorProps) {
   const samples = content.workSamples
-  const [selectedSlug, setSelectedSlug] = useState<string>(samples[0]?.slug ?? '')
-  const [tab, setTab] = useState<'info' | 'gallery'>('info')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [tab, setTab] = useState<SampleTab>('info')
   const [editingPhotoIdx, setEditingPhotoIdx] = useState<number | null>(null)
+  const [editingDetailIdx, setEditingDetailIdx] = useState<number | null>(null)
 
-  const activeIndex = Math.max(
-    0,
-    samples.findIndex(item => item.slug === selectedSlug),
-  )
+  const activeIndex = samples.length > 0 ? Math.min(selectedIndex, samples.length - 1) : 0
   const active = samples[activeIndex]
+
+  const sampleTabs: AdminTabOption<SampleTab>[] = [
+    { id: 'info', label: 'Info & Sampul' },
+    { id: 'approach', label: 'Pendekatan & Fakta', badge: active?.details.length ?? 0 },
+    { id: 'gallery', label: 'Galeri Foto', badge: active?.gallery.length ?? 0 },
+  ]
 
   function updateSample(patch: Partial<WorkSample>) {
     if (!active) return
@@ -1138,30 +1367,42 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
       src: '/references/portrait-editorial.jpg',
       alt: 'Sampul contoh karya baru',
     }
-    onChange({ ...content, workSamples: [...samples, created] })
-    setSelectedSlug(slug)
+    const next = [...samples, created]
+    onChange({ ...content, workSamples: next })
+    setSelectedIndex(next.length - 1)
     setTab('info')
+    setEditingPhotoIdx(null)
+    setEditingDetailIdx(null)
+  }
+
+  function moveSample(index: number, direction: -1 | 1) {
+    const next = moveArrayItem(samples, index, direction)
+    if (next === samples) return
+    onChange({ ...content, workSamples: next })
+    if (activeIndex === index) {
+      setSelectedIndex(index + direction)
+    } else if (activeIndex === index + direction) {
+      setSelectedIndex(index)
+    }
   }
 
   function moveGalleryPhoto(index: number, direction: -1 | 1) {
     if (!active) return
-    const target = index + direction
-    if (target < 0 || target >= active.gallery.length) return
-    const next = [...active.gallery]
-    const [moved] = next.splice(index, 1)
-    next.splice(target, 0, moved)
+    const next = moveArrayItem(active.gallery, index, direction)
+    if (next === active.gallery) return
     updateSample({ gallery: next })
-    if (editingPhotoIdx === index) setEditingPhotoIdx(target)
+    if (editingPhotoIdx === index) setEditingPhotoIdx(index + direction)
   }
 
   const editingPhoto = active && editingPhotoIdx !== null ? active.gallery[editingPhotoIdx] ?? null : null
+  const editingDetail = active && editingDetailIdx !== null ? active.details[editingDetailIdx] ?? null : null
 
   return (
     <section className="np-admin-panel" aria-labelledby="samples-editor-heading">
       <div className="np-admin-panel-header">
         <div>
           <h2 id="samples-editor-heading">Contoh Foto &amp; Video</h2>
-          <p>Mengatur halaman kategori portofolio pada `/contoh-foto-video/[slug]` dan galeri fotonya.</p>
+          <p>Mengatur halaman kategori portofolio `/contoh-foto-video/[slug]`, pendekatan visual, fakta, dan galeri.</p>
         </div>
         <button type="button" className="np-admin-btn-primary" onClick={addSample}>
           <PlusIcon />
@@ -1179,57 +1420,32 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
         </div>
       ) : (
         <div className="np-admin-split">
-          <div className="np-admin-master-list" role="listbox" aria-label="Pilih kategori contoh">
-            {samples.map((sample, idx) => {
-              const isSelected = idx === activeIndex
-              return (
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  key={`${sample.slug}-${idx}`}
-                  className={`np-admin-master-item${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => {
-                    setSelectedSlug(sample.slug)
-                    setEditingPhotoIdx(null)
-                  }}
-                >
-                  <div>
-                    <strong>
-                      {String(idx + 1).padStart(2, '0')} · {sample.label}
-                    </strong>
-                    <span>
-                      /contoh-foto-video/{sample.slug} · {sample.gallery.length} foto
-                    </span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+          <CatalogMasterList
+            ariaLabel="Pilih kategori contoh"
+            activeIndex={activeIndex}
+            items={samples.map((sample, idx) => ({
+              key: `sample-${idx}`,
+              title: sample.label || 'Contoh tanpa nama',
+              subtitle: `/contoh-foto-video/${sample.slug || '-'} · ${sample.gallery.length} foto`,
+            }))}
+            onSelect={idx => {
+              setSelectedIndex(idx)
+              setEditingPhotoIdx(null)
+              setEditingDetailIdx(null)
+            }}
+            onMove={moveSample}
+          />
 
           {active && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+            <div className="np-admin-detail-pane">
               <div className="np-adm-block-head">
-                <div className="np-adm-tabs" role="tablist" aria-label="Tab contoh portofolio">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'info'}
-                    className={`np-adm-tab${tab === 'info' ? ' is-active' : ''}`}
-                    onClick={() => setTab('info')}
-                  >
-                    Info &amp; Sampul
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === 'gallery'}
-                    className={`np-adm-tab${tab === 'gallery' ? ' is-active' : ''}`}
-                    onClick={() => setTab('gallery')}
-                  >
-                    Galeri Foto ({active.gallery.length})
-                  </button>
-                </div>
+                <AdminTabs
+                  idPrefix="sample"
+                  ariaLabel="Tab contoh portofolio"
+                  tabs={sampleTabs}
+                  activeTab={tab}
+                  onChange={setTab}
+                />
 
                 <button
                   type="button"
@@ -1238,8 +1454,9 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                     onRequestDelete(`Hapus kategori contoh "${active.label}"?`, () => {
                       const next = samples.filter((_, idx) => idx !== activeIndex)
                       onChange({ ...content, workSamples: next })
-                      setSelectedSlug(next[0]?.slug ?? '')
+                      setSelectedIndex(Math.max(0, activeIndex - 1))
                       setEditingPhotoIdx(null)
+                      setEditingDetailIdx(null)
                     })
                   }
                 >
@@ -1249,10 +1466,19 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
               </div>
 
               {tab === 'info' && (
-                <>
+                <div
+                  id="sample-panel-info"
+                  role="tabpanel"
+                  aria-labelledby="sample-tab-info"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-admin-media-box">
                     <div className="np-admin-thumb">
-                      <img src={active.src} alt={active.alt || active.title} width={296} height={222} />
+                      {active.src ? (
+                        <img src={active.src} alt={active.alt || active.title} width={296} height={222} />
+                      ) : (
+                        <span>Belum ada foto</span>
+                      )}
                     </div>
                     <div className="np-admin-field">
                       <label htmlFor="sample-cover">Foto sampul utama</label>
@@ -1269,6 +1495,7 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                           onClick={() =>
                             onPickMedia({
                               acceptVideo: false,
+                              currentUrl: active.src,
                               onSelect: url => updateSample({ src: url }),
                             })
                           }
@@ -1305,22 +1532,30 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                         id="sample-slug"
                         className="np-admin-input"
                         value={active.slug}
-                        onChange={event => {
-                          updateSample({ slug: event.target.value })
-                          setSelectedSlug(event.target.value)
-                        }}
+                        onChange={event => updateSample({ slug: event.target.value })}
                       />
                     </div>
                   </div>
 
-                  <div className="np-admin-field">
-                    <label htmlFor="sample-desc">Ringkasan halaman</label>
-                    <input
-                      id="sample-desc"
-                      className="np-admin-input"
-                      value={active.description}
-                      onChange={event => updateSample({ description: event.target.value })}
-                    />
+                  <div className="np-admin-grid-2">
+                    <div className="np-admin-field">
+                      <label htmlFor="sample-desc">Ringkasan halaman</label>
+                      <input
+                        id="sample-desc"
+                        className="np-admin-input"
+                        value={active.description}
+                        onChange={event => updateSample({ description: event.target.value })}
+                      />
+                    </div>
+                    <div className="np-admin-field">
+                      <label htmlFor="sample-alt">Alt teks sampul utama</label>
+                      <input
+                        id="sample-alt"
+                        className="np-admin-input"
+                        value={active.alt}
+                        onChange={event => updateSample({ alt: event.target.value })}
+                      />
+                    </div>
                   </div>
 
                   <div className="np-admin-field">
@@ -1332,11 +1567,133 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                       onChange={event => updateSample({ context: event.target.value })}
                     />
                   </div>
-                </>
+                </div>
+              )}
+
+              {tab === 'approach' && (
+                <div
+                  id="sample-panel-approach"
+                  role="tabpanel"
+                  aria-labelledby="sample-tab-approach"
+                  className="np-adm-tab-panel"
+                >
+                  <div className="np-adm-block-head">
+                    <div>
+                      <h3>Elemen Pendekatan Visual ({active.details.length})</h3>
+                      <p className="np-admin-field-hint">
+                        Daftar poin akordeon di bawah hero halaman portofolio.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="np-admin-btn-secondary"
+                      onClick={() => {
+                        const nextDetails = [
+                          ...active.details,
+                          { title: 'Elemen baru', description: 'Penjelasan elemen produksi.', tags: ['Studio'] },
+                        ]
+                        updateSample({ details: nextDetails })
+                        setEditingDetailIdx(nextDetails.length - 1)
+                      }}
+                    >
+                      <PlusIcon />
+                      <span>Tambah Elemen</span>
+                    </button>
+                  </div>
+
+                  <div className="np-adm-table-wrap">
+                    <table className="np-adm-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">No.</th>
+                          <th scope="col">Judul &amp; Penjelasan</th>
+                          <th scope="col">Tag</th>
+                          <th scope="col" className="np-adm-col-actions">Urutan &amp; Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {active.details.map((detail, dIdx) => (
+                          <tr key={`detail-${dIdx}`} className={editingDetailIdx === dIdx ? 'is-editing' : undefined}>
+                            <td className="np-adm-col-num">0{dIdx + 1}</td>
+                            <td>
+                              <p className="np-adm-cell-title">{detail.title}</p>
+                              <p className="np-adm-cell-sub">{detail.description}</p>
+                            </td>
+                            <td>
+                              <span className="np-adm-chip">{detail.tags.length} tag</span>
+                            </td>
+                            <td className="np-adm-col-actions">
+                              <div className="np-adm-action-group">
+                                <button
+                                  type="button"
+                                  className="np-adm-table-btn"
+                                  disabled={dIdx === 0}
+                                  aria-label={`Naikkan elemen ${detail.title}`}
+                                  onClick={() => {
+                                    updateSample({ details: moveArrayItem(active.details, dIdx, -1) })
+                                    if (editingDetailIdx === dIdx) setEditingDetailIdx(dIdx - 1)
+                                  }}
+                                >
+                                  <ArrowUpIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="np-adm-table-btn"
+                                  disabled={dIdx === active.details.length - 1}
+                                  aria-label={`Turunkan elemen ${detail.title}`}
+                                  onClick={() => {
+                                    updateSample({ details: moveArrayItem(active.details, dIdx, 1) })
+                                    if (editingDetailIdx === dIdx) setEditingDetailIdx(dIdx + 1)
+                                  }}
+                                >
+                                  <ArrowDownIcon />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="np-adm-table-btn is-edit"
+                                  aria-label={`Edit elemen ${detail.title}`}
+                                  onClick={() => setEditingDetailIdx(dIdx)}
+                                >
+                                  <EditIcon />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="np-adm-table-btn is-danger"
+                                  aria-label={`Hapus elemen ${detail.title}`}
+                                  onClick={() => {
+                                    if (editingDetailIdx === dIdx) setEditingDetailIdx(null)
+                                    updateSample({
+                                      details: active.details.filter((_, idx) => idx !== dIdx),
+                                    })
+                                  }}
+                                >
+                                  <TrashIcon />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <FactsListEditor
+                    idPrefix="sample"
+                    title="Fakta Produksi"
+                    facts={active.facts}
+                    onChange={facts => updateSample({ facts })}
+                  />
+                </div>
               )}
 
               {tab === 'gallery' && (
-                <>
+                <div
+                  id="sample-panel-gallery"
+                  role="tabpanel"
+                  aria-labelledby="sample-tab-gallery"
+                  className="np-adm-tab-panel"
+                >
                   <div className="np-adm-block-head">
                     <h3>Galeri Foto ({active.gallery.length})</h3>
                     <button
@@ -1400,9 +1757,13 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                               <td>
                                 <div className="np-adm-media-cell">
                                   <div className="np-adm-row-thumb">
-                                    <img src={photo.src} alt={photo.alt || photo.caption} width={136} height={96} />
+                                    {photo.src ? (
+                                      <img src={photo.src} alt={photo.alt || photo.caption} width={136} height={96} />
+                                    ) : (
+                                      <span>Kosong</span>
+                                    )}
                                   </div>
-                                  <div style={{ minWidth: 0 }}>
+                                  <div className="np-adm-cell-copy">
                                     <p className="np-adm-cell-title">{photo.caption || 'Tanpa caption'}</p>
                                     <p className="np-adm-cell-sub">{photo.alt}</p>
                                   </div>
@@ -1431,6 +1792,7 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                                   <button
                                     type="button"
                                     className="np-adm-table-btn is-edit"
+                                    aria-label={`Edit foto ${photo.caption || gIdx + 1}`}
                                     onClick={() => setEditingPhotoIdx(gIdx)}
                                   >
                                     <EditIcon />
@@ -1457,12 +1819,74 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                       </table>
                     </div>
                   )}
-                </>
+                </div>
               )}
             </div>
           )}
         </div>
       )}
+
+      <EditorDrawer
+        isOpen={editingDetail !== null}
+        codeLabel={editingDetailIdx !== null ? `PENDEKATAN · 0${editingDetailIdx + 1}` : ''}
+        title={editingDetail?.title || 'Sunting Elemen Pendekatan'}
+        onClose={() => setEditingDetailIdx(null)}
+        hasPrev={editingDetailIdx !== null && editingDetailIdx > 0}
+        hasNext={active !== undefined && editingDetailIdx !== null && editingDetailIdx < active.details.length - 1}
+        onPrev={() => editingDetailIdx !== null && setEditingDetailIdx(Math.max(0, editingDetailIdx - 1))}
+        onNext={() =>
+          active && editingDetailIdx !== null && setEditingDetailIdx(Math.min(active.details.length - 1, editingDetailIdx + 1))
+        }
+      >
+        {editingDetail && editingDetailIdx !== null && active && (
+          <>
+            <div className="np-admin-field">
+              <label htmlFor="drawer-detail-title">Judul elemen</label>
+              <input
+                id="drawer-detail-title"
+                className="np-admin-input"
+                value={editingDetail.title}
+                onChange={event => {
+                  const next = [...active.details]
+                  next[editingDetailIdx] = { ...editingDetail, title: event.target.value }
+                  updateSample({ details: next })
+                }}
+              />
+            </div>
+
+            <div className="np-admin-field">
+              <label htmlFor="drawer-detail-desc">Penjelasan elemen</label>
+              <textarea
+                id="drawer-detail-desc"
+                className="np-admin-textarea"
+                value={editingDetail.description}
+                onChange={event => {
+                  const next = [...active.details]
+                  next[editingDetailIdx] = { ...editingDetail, description: event.target.value }
+                  updateSample({ details: next })
+                }}
+              />
+            </div>
+
+            <div className="np-admin-field">
+              <label htmlFor="drawer-detail-tags">Tag (pisahkan per baris)</label>
+              <textarea
+                id="drawer-detail-tags"
+                className="np-admin-textarea"
+                value={editingDetail.tags.join('\n')}
+                onChange={event => {
+                  const next = [...active.details]
+                  next[editingDetailIdx] = {
+                    ...editingDetail,
+                    tags: event.target.value.split('\n'),
+                  }
+                  updateSample({ details: next })
+                }}
+              />
+            </div>
+          </>
+        )}
+      </EditorDrawer>
 
       <EditorDrawer
         isOpen={editingPhoto !== null}
@@ -1480,7 +1904,11 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
           <>
             <div className="np-adm-live-preview" aria-label="Pratinjau foto galeri">
               <div className="np-adm-live-preview-media">
-                <img src={editingPhoto.src} alt={editingPhoto.alt || editingPhoto.caption} width={256} height={192} />
+                {editingPhoto.src ? (
+                  <img src={editingPhoto.src} alt={editingPhoto.alt || editingPhoto.caption} width={256} height={192} />
+                ) : (
+                  <span className="np-adm-media-empty">Belum ada foto</span>
+                )}
               </div>
               <div className="np-adm-live-preview-meta">
                 <span>{active.label} · GALERI 0{editingPhotoIdx + 1}</span>
@@ -1508,6 +1936,7 @@ export function SamplesEditor({ content, onChange, onPickMedia, onRequestDelete 
                   onClick={() =>
                     onPickMedia({
                       acceptVideo: false,
+                      currentUrl: editingPhoto.src,
                       onSelect: url => {
                         const next = [...active.gallery]
                         next[editingPhotoIdx] = { ...editingPhoto, src: url }

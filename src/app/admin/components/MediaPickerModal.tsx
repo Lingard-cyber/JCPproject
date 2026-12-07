@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { StudioMediaAsset } from '../../../lib/cms-types'
+import { AlertIcon, CloseIcon, PlusIcon } from './AdminIcons'
+import { useDialogA11y } from './useDialogA11y'
 
 type MediaPickerModalProps = {
   isOpen: boolean
   acceptVideo?: boolean
+  currentUrl?: string
   assets: StudioMediaAsset[]
   onSelect: (url: string) => void
   onAssetsUpdated: (assets: StudioMediaAsset[]) => void
@@ -15,6 +18,7 @@ type MediaPickerModalProps = {
 export default function MediaPickerModal({
   isOpen,
   acceptVideo = false,
+  currentUrl,
   assets,
   onSelect,
   onAssetsUpdated,
@@ -24,23 +28,24 @@ export default function MediaPickerModal({
   const [kindFilter, setKindFilter] = useState<'all' | 'image' | 'video'>('all')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
     setUploadError(null)
-    closeBtnRef.current?.focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onClose()
-      }
+    if (!acceptVideo) {
+      setKindFilter('all')
     }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, onClose])
+  }, [isOpen, acceptVideo])
+
+  useDialogA11y({
+    isOpen,
+    containerRef: dialogRef,
+    initialFocusRef: closeBtnRef,
+    onClose,
+  })
 
   if (!isOpen) return null
 
@@ -49,7 +54,11 @@ export default function MediaPickerModal({
     if (kindFilter !== 'all' && asset.kind !== kindFilter) return false
     if (!search.trim()) return true
     const needle = search.trim().toLowerCase()
-    return asset.name.toLowerCase().includes(needle) || asset.url.toLowerCase().includes(needle)
+    return (
+      asset.name.toLowerCase().includes(needle) ||
+      asset.folder.toLowerCase().includes(needle) ||
+      asset.url.toLowerCase().includes(needle)
+    )
   })
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -102,58 +111,66 @@ export default function MediaPickerModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="np-admin-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="media-picker-title"
       >
         <div className="np-admin-dialog-head">
-          <h2 id="media-picker-title">Pustaka Media Studio</h2>
+          <div>
+            <p className="np-admin-section-code">PUSTAKA STUDIO</p>
+            <h2 id="media-picker-title">Pilih atau Unggah Media</h2>
+          </div>
           <button
             ref={closeBtnRef}
             type="button"
             className="np-admin-btn-secondary"
             onClick={onClose}
           >
-            Tutup
+            <CloseIcon />
+            <span>Tutup</span>
           </button>
         </div>
 
         <div className="np-admin-dialog-body">
-          <div className="np-admin-toolbar">
+          <div className="np-admin-media-toolbar">
             <div className="np-admin-search-wrap">
-              <label htmlFor="media-search-input" className="np-admin-field-hint">
+              <label htmlFor="media-search-input" className="sr-only">
                 Cari nama file media
               </label>
               <input
                 id="media-search-input"
                 type="search"
                 className="np-admin-input"
-                placeholder="Cari di /social, /references, atau Supabase Storage..."
+                placeholder="Cari file di /social, /references, atau Storage..."
                 value={search}
                 onChange={event => setSearch(event.target.value)}
               />
             </div>
 
             {acceptVideo && (
-              <div className="np-admin-row-actions" role="group" aria-label="Filter jenis media">
+              <div className="np-adm-tabs" role="group" aria-label="Filter jenis media">
                 <button
                   type="button"
-                  className={kindFilter === 'all' ? 'np-admin-btn-dark' : 'np-admin-btn-secondary'}
+                  aria-pressed={kindFilter === 'all'}
+                  className={`np-adm-tab${kindFilter === 'all' ? ' is-active' : ''}`}
                   onClick={() => setKindFilter('all')}
                 >
                   Semua
                 </button>
                 <button
                   type="button"
-                  className={kindFilter === 'image' ? 'np-admin-btn-dark' : 'np-admin-btn-secondary'}
+                  aria-pressed={kindFilter === 'image'}
+                  className={`np-adm-tab${kindFilter === 'image' ? ' is-active' : ''}`}
                   onClick={() => setKindFilter('image')}
                 >
                   Foto
                 </button>
                 <button
                   type="button"
-                  className={kindFilter === 'video' ? 'np-admin-btn-dark' : 'np-admin-btn-secondary'}
+                  aria-pressed={kindFilter === 'video'}
+                  className={`np-adm-tab${kindFilter === 'video' ? ' is-active' : ''}`}
                   onClick={() => setKindFilter('video')}
                 >
                   Video
@@ -161,14 +178,14 @@ export default function MediaPickerModal({
               </div>
             )}
 
-            <div>
+            <div className="np-admin-upload-wrap">
               <input
                 ref={fileInputRef}
                 id="np-media-upload-input"
                 type="file"
                 accept={acceptVideo ? 'image/*,video/mp4,video/webm' : 'image/*'}
                 onChange={handleFileChange}
-                style={{ display: 'none' }}
+                className="sr-only"
               />
               <button
                 type="button"
@@ -176,18 +193,19 @@ export default function MediaPickerModal({
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {uploading ? 'Mengunggah...' : 'Unggah Media Baru'}
+                <PlusIcon />
+                <span>{uploading ? 'Mengunggah...' : 'Unggah Media Baru'}</span>
               </button>
             </div>
           </div>
 
+          <p className="np-admin-field-hint">
+            Format didukung: {acceptVideo ? 'PNG, JPG, WEBP, AVIF, MP4, WEBM' : 'PNG, JPG, WEBP, AVIF'} · Maks. 15 MB · Menampilkan {filtered.length} dari {assets.length} file.
+          </p>
+
           {uploadError && (
             <div className="np-admin-alert" role="alert">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M12 8v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                <circle cx="12" cy="16" r="1" fill="currentColor" />
-              </svg>
+              <AlertIcon />
               <span>{uploadError}</span>
             </div>
           )}
@@ -215,28 +233,36 @@ export default function MediaPickerModal({
             </div>
           ) : (
             <div className="np-admin-asset-grid">
-              {filtered.map(asset => (
-                <button
-                  type="button"
-                  key={asset.url}
-                  className="np-admin-asset-card"
-                  onClick={() => {
-                    onSelect(asset.url)
-                    onClose()
-                  }}
-                >
-                  <div className="np-admin-asset-preview">
-                    {asset.kind === 'video' ? (
-                      <video src={asset.url} muted playsInline preload="metadata" aria-label={asset.name} />
-                    ) : (
-                      <img src={asset.url} alt={asset.name} width={300} height={225} loading="lazy" />
-                    )}
-                  </div>
-                  <div className="np-admin-asset-meta">
-                    <strong>{asset.name}</strong>
-                  </div>
-                </button>
-              ))}
+              {filtered.map(asset => {
+                const isSelected = currentUrl === asset.url
+                return (
+                  <button
+                    type="button"
+                    key={asset.url}
+                    className={`np-admin-asset-card${isSelected ? ' is-selected' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      onSelect(asset.url)
+                      onClose()
+                    }}
+                  >
+                    <div className="np-admin-asset-preview">
+                      {asset.kind === 'video' ? (
+                        <video src={asset.url} muted playsInline preload="metadata" aria-label={asset.name} />
+                      ) : (
+                        <img src={asset.url} alt={asset.name} width={300} height={225} loading="lazy" />
+                      )}
+                      {isSelected && <span className="np-admin-asset-selected-tag">Dipilih</span>}
+                    </div>
+                    <div className="np-admin-asset-meta">
+                      <strong>{asset.name}</strong>
+                      <span>
+                        {asset.folder === 'root' ? '/public' : `/${asset.folder}`} · {asset.kind === 'video' ? 'Video' : 'Foto'}
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>

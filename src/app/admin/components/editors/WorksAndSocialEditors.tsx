@@ -14,6 +14,7 @@ import {
 
 type MediaRequest = {
   acceptVideo?: boolean
+  currentUrl?: string
   onSelect: (url: string) => void
 }
 
@@ -85,7 +86,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
       <div className="np-admin-panel-header">
         <div>
           <h2 id="works-editor-heading">Karya Pilihan (Selected Work)</h2>
-          <p>Klik Edit pada baris mana saja untuk menyunting teks, kategori, dan foto di drawer inspeksi.</p>
+          <p>Klik Edit pada baris mana saja untuk menyunting judul, kategori, dan foto di panel kanan.</p>
         </div>
         <button type="button" className="np-admin-btn-primary" onClick={addWork}>
           <PlusIcon />
@@ -95,18 +96,21 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
 
       <div className="np-admin-toolbar">
         <div className="np-admin-search-wrap">
-          <label htmlFor="works-search" className="np-admin-field-hint">
+          <label htmlFor="works-search" className="sr-only">
             Cari judul atau kategori karya
           </label>
           <input
             id="works-search"
             type="search"
             className="np-admin-input"
-            placeholder="Cari karya pilihan..."
+            placeholder="Cari judul atau kategori karya..."
             value={search}
             onChange={event => setSearch(event.target.value)}
           />
         </div>
+        <p className="np-admin-field-hint">
+          Menampilkan {filtered.length} dari {works.length} karya
+        </p>
       </div>
 
       {works.length === 0 ? (
@@ -149,7 +153,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                           <span>Kosong</span>
                         )}
                       </div>
-                      <div style={{ minWidth: 0 }}>
+                      <div className="np-adm-cell-copy">
                         <p className="np-adm-cell-title">{item.title || 'Tanpa judul'}</p>
                         <p className="np-adm-cell-sub">{item.alt || item.src}</p>
                       </div>
@@ -181,6 +185,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                       <button
                         type="button"
                         className="np-adm-table-btn is-edit"
+                        aria-label={`Edit karya ${item.title}`}
                         onClick={() => setEditingIndex(index)}
                       >
                         <EditIcon />
@@ -228,7 +233,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                 {editingItem.src ? (
                   <img src={editingItem.src} alt={editingItem.alt || editingItem.title} width={256} height={192} />
                 ) : (
-                  <span>Belum ada foto</span>
+                  <span className="np-adm-media-empty">Belum ada foto</span>
                 )}
               </div>
               <div className="np-adm-live-preview-meta">
@@ -256,6 +261,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                   onClick={() =>
                     onPickMedia({
                       acceptVideo: false,
+                      currentUrl: editingItem.src,
                       onSelect: url => updateWork(editingIndex, { src: url }),
                     })
                   }
@@ -374,18 +380,21 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
 
       <div className="np-admin-toolbar">
         <div className="np-admin-search-wrap">
-          <label htmlFor="social-search" className="np-admin-field-hint">
+          <label htmlFor="social-search" className="sr-only">
             Cari shortcode atau caption Instagram
           </label>
           <input
             id="social-search"
             type="search"
             className="np-admin-input"
-            placeholder="Cari postingan..."
+            placeholder="Cari shortcode atau caption..."
             value={search}
             onChange={event => setSearch(event.target.value)}
           />
         </div>
+        <p className="np-admin-field-hint">
+          Menampilkan {filtered.length} dari {posts.length} postingan
+        </p>
       </div>
 
       {posts.length === 0 ? (
@@ -428,7 +437,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                           <span>Kosong</span>
                         )}
                       </div>
-                      <div style={{ minWidth: 0 }}>
+                      <div className="np-adm-cell-copy">
                         <p className="np-adm-cell-title">{post.shortcode}</p>
                         <p className="np-adm-cell-sub">{post.caption}</p>
                       </div>
@@ -462,6 +471,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                       <button
                         type="button"
                         className="np-adm-table-btn is-edit"
+                        aria-label={`Edit postingan ${post.shortcode}`}
                         onClick={() => setEditingIndex(index)}
                       >
                         <EditIcon />
@@ -515,7 +525,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                 ) : editingPost.image ? (
                   <img src={editingPost.image} alt={editingPost.alt || editingPost.caption} width={256} height={192} />
                 ) : (
-                  <span>Belum ada media</span>
+                  <span className="np-adm-media-empty">Belum ada media</span>
                 )}
               </div>
               <div className="np-adm-live-preview-meta">
@@ -540,6 +550,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                   onClick={() =>
                     onPickMedia({
                       acceptVideo: false,
+                      currentUrl: editingPost.image,
                       onSelect: url => updatePost(editingIndex, { image: url }),
                     })
                   }
@@ -570,6 +581,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                   onClick={() =>
                     onPickMedia({
                       acceptVideo: true,
+                      currentUrl: editingPost.video,
                       onSelect: url => updatePost(editingIndex, { video: url }),
                     })
                   }

@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import type { CmsContent } from '../../../../lib/cms-types'
-import { PlusIcon, TrashIcon } from '../AdminIcons'
+import AdminTabs, { type AdminTabOption } from '../AdminTabs'
+import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, PlusIcon, TrashIcon } from '../AdminIcons'
 
 type EditorProps = {
   content: CmsContent
@@ -10,6 +11,12 @@ type EditorProps = {
 }
 
 type HomeTab = 'hero' | 'about' | 'cta'
+
+const HOME_TABS: AdminTabOption<HomeTab>[] = [
+  { id: 'hero', label: 'Hero & Marquee' },
+  { id: 'about', label: 'Tentang Kami' },
+  { id: 'cta', label: 'Ajakan Kolaborasi' },
+]
 
 export function HomeEditor({ content, onChange }: EditorProps) {
   const [activeTab, setActiveTab] = useState<HomeTab>('hero')
@@ -27,6 +34,24 @@ export function HomeEditor({ content, onChange }: EditorProps) {
     onChange({ ...content, ctaBand: { ...ctaBand, ...patch } })
   }
 
+  function moveMarqueeItem(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= hero.marqueeItems.length) return
+    const next = [...hero.marqueeItems]
+    const [moved] = next.splice(index, 1)
+    next.splice(target, 0, moved)
+    updateHero({ marqueeItems: next })
+  }
+
+  function movePrinciple(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= about.principles.length) return
+    const next = [...about.principles]
+    const [moved] = next.splice(index, 1)
+    next.splice(target, 0, moved)
+    updateAbout({ principles: next })
+  }
+
   return (
     <section className="np-admin-panel" aria-labelledby="home-editor-heading">
       <div className="np-admin-panel-header">
@@ -34,39 +59,22 @@ export function HomeEditor({ content, onChange }: EditorProps) {
           <h2 id="home-editor-heading">Beranda &amp; Identitas Studio</h2>
           <p>Kelola bagian pembuka, pita teks berjalan, prinsip studio, dan ajakan kolaborasi di halaman depan.</p>
         </div>
-        <div className="np-adm-tabs" role="tablist" aria-label="Subbagian beranda">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'hero'}
-            className={`np-adm-tab${activeTab === 'hero' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('hero')}
-          >
-            Hero &amp; Marquee
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'about'}
-            className={`np-adm-tab${activeTab === 'about' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('about')}
-          >
-            Tentang Kami
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'cta'}
-            className={`np-adm-tab${activeTab === 'cta' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('cta')}
-          >
-            Ajakan Kolaborasi
-          </button>
-        </div>
+        <AdminTabs
+          idPrefix="home"
+          ariaLabel="Subbagian beranda"
+          tabs={HOME_TABS}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
       </div>
 
       {activeTab === 'hero' && (
-        <>
+        <div
+          id="home-panel-hero"
+          role="tabpanel"
+          aria-labelledby="home-tab-hero"
+          className="np-adm-tab-panel"
+        >
           <div className="np-admin-studio-preview" aria-label="Pratinjau headline hero">
             <span className="np-admin-studio-preview-tag">{hero.eyebrow || 'EYEBROW HERO'}</span>
             <p className="np-admin-studio-preview-title">
@@ -74,46 +82,52 @@ export function HomeEditor({ content, onChange }: EditorProps) {
               <em>{hero.titleAccent}</em>
               {hero.titleTail}
             </p>
+            {hero.description && (
+              <p className="np-admin-studio-preview-desc">{hero.description}</p>
+            )}
+            <div className="np-admin-studio-preview-actions" aria-hidden="true">
+              <span className="np-admin-preview-pill">{hero.primaryCtaLabel || 'Tombol utama'}</span>
+              <span className="np-admin-preview-outline">{hero.secondaryCtaLabel || 'Tombol WhatsApp'}</span>
+            </div>
           </div>
 
-          <div className="np-admin-grid-2">
+          <div className="np-admin-field">
+            <label htmlFor="hero-eyebrow">Label atas hero (eyebrow)</label>
+            <input
+              id="hero-eyebrow"
+              className="np-admin-input"
+              value={hero.eyebrow}
+              onChange={event => updateHero({ eyebrow: event.target.value })}
+            />
+          </div>
+
+          <div className="np-admin-grid-3">
             <div className="np-admin-field">
-              <label htmlFor="hero-eyebrow">Label atas hero</label>
+              <label htmlFor="hero-title-lead">Judul awal</label>
               <input
-                id="hero-eyebrow"
+                id="hero-title-lead"
                 className="np-admin-input"
-                value={hero.eyebrow}
-                onChange={event => updateHero({ eyebrow: event.target.value })}
+                value={hero.titleLead}
+                onChange={event => updateHero({ titleLead: event.target.value })}
               />
             </div>
-            <div className="np-admin-grid-3">
-              <div className="np-admin-field">
-                <label htmlFor="hero-title-lead">Judul awal</label>
-                <input
-                  id="hero-title-lead"
-                  className="np-admin-input"
-                  value={hero.titleLead}
-                  onChange={event => updateHero({ titleLead: event.target.value })}
-                />
-              </div>
-              <div className="np-admin-field">
-                <label htmlFor="hero-title-accent">Sorotan ungu</label>
-                <input
-                  id="hero-title-accent"
-                  className="np-admin-input"
-                  value={hero.titleAccent}
-                  onChange={event => updateHero({ titleAccent: event.target.value })}
-                />
-              </div>
-              <div className="np-admin-field">
-                <label htmlFor="hero-title-tail">Judul akhir</label>
-                <input
-                  id="hero-title-tail"
-                  className="np-admin-input"
-                  value={hero.titleTail}
-                  onChange={event => updateHero({ titleTail: event.target.value })}
-                />
-              </div>
+            <div className="np-admin-field">
+              <label htmlFor="hero-title-accent">Sorotan ungu</label>
+              <input
+                id="hero-title-accent"
+                className="np-admin-input"
+                value={hero.titleAccent}
+                onChange={event => updateHero({ titleAccent: event.target.value })}
+              />
+            </div>
+            <div className="np-admin-field">
+              <label htmlFor="hero-title-tail">Judul akhir</label>
+              <input
+                id="hero-title-tail"
+                className="np-admin-input"
+                value={hero.titleTail}
+                onChange={event => updateHero({ titleTail: event.target.value })}
+              />
             </div>
           </div>
 
@@ -150,7 +164,12 @@ export function HomeEditor({ content, onChange }: EditorProps) {
 
           <div className="np-adm-divider-block">
             <div className="np-adm-block-head">
-              <h3>Pita Teks Berjalan (Marquee)</h3>
+              <div>
+                <h3>Pita Teks Berjalan (Marquee)</h3>
+                <p className="np-admin-field-hint">
+                  Item 1 hingga 2 karakter (seperti titik atau garis miring) otomatis tampil sebagai pemisah.
+                </p>
+              </div>
               <button
                 type="button"
                 className="np-admin-btn-secondary"
@@ -162,61 +181,85 @@ export function HomeEditor({ content, onChange }: EditorProps) {
             </div>
 
             {hero.marqueeItems.length === 0 ? (
-              <p className="np-admin-field-hint">Belum ada teks marquee. Klik Tambah Item Pita untuk mengisi.</p>
-            ) : (
-              <div className="np-adm-table-wrap">
-                <table className="np-adm-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">No.</th>
-                      <th scope="col">Teks / Pemisah Pita</th>
-                      <th scope="col" className="np-adm-col-actions">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hero.marqueeItems.map((item, index) => (
-                      <tr key={`marquee-${index}`}>
-                        <td className="np-adm-col-num">{String(index + 1).padStart(2, '0')}</td>
-                        <td>
-                          <label htmlFor={`marquee-item-${index}`} className="sr-only">
-                            Item marquee {index + 1}
-                          </label>
-                          <input
-                            id={`marquee-item-${index}`}
-                            className="np-admin-input"
-                            value={item}
-                            onChange={event => {
-                              const next = [...hero.marqueeItems]
-                              next[index] = event.target.value
-                              updateHero({ marqueeItems: next })
-                            }}
-                          />
-                        </td>
-                        <td className="np-adm-col-actions">
-                          <button
-                            type="button"
-                            className="np-adm-table-btn is-danger"
-                            aria-label={`Hapus item marquee ${index + 1}`}
-                            onClick={() =>
-                              updateHero({ marqueeItems: hero.marqueeItems.filter((_, idx) => idx !== index) })
-                            }
-                          >
-                            <TrashIcon />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="np-admin-state-box">
+                <h3>Belum ada teks marquee</h3>
+                <p>Tambahkan item teks atau pemisah agar pita berjalan di bawah hero tampil.</p>
+                <button
+                  type="button"
+                  className="np-admin-btn-secondary"
+                  onClick={() => updateHero({ marqueeItems: ['NORTH PRODUCTION'] })}
+                >
+                  Tambah Item Pertama
+                </button>
               </div>
+            ) : (
+              <ol className="np-adm-inline-list" aria-label="Daftar item pita teks berjalan">
+                {hero.marqueeItems.map((item, index) => (
+                  <li key={`marquee-${index}`} className="np-adm-inline-row">
+                    <span className="np-adm-row-num" aria-hidden="true">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="np-adm-inline-input">
+                      <label htmlFor={`marquee-item-${index}`} className="sr-only">
+                        Item marquee {index + 1}
+                      </label>
+                      <input
+                        id={`marquee-item-${index}`}
+                        className="np-admin-input"
+                        value={item}
+                        onChange={event => {
+                          const next = [...hero.marqueeItems]
+                          next[index] = event.target.value
+                          updateHero({ marqueeItems: next })
+                        }}
+                      />
+                    </div>
+                    <div className="np-adm-action-group">
+                      <button
+                        type="button"
+                        className="np-adm-table-btn"
+                        disabled={index === 0}
+                        aria-label={`Naikkan item pita ${index + 1}`}
+                        onClick={() => moveMarqueeItem(index, -1)}
+                      >
+                        <ArrowUpIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="np-adm-table-btn"
+                        disabled={index === hero.marqueeItems.length - 1}
+                        aria-label={`Turunkan item pita ${index + 1}`}
+                        onClick={() => moveMarqueeItem(index, 1)}
+                      >
+                        <ArrowDownIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="np-adm-table-btn is-danger"
+                        aria-label={`Hapus item marquee ${index + 1}`}
+                        onClick={() =>
+                          updateHero({ marqueeItems: hero.marqueeItems.filter((_, idx) => idx !== index) })
+                        }
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
-        </>
+        </div>
       )}
 
       {activeTab === 'about' && (
-        <>
-          <div className="np-admin-grid-3">
+        <div
+          id="home-panel-about"
+          role="tabpanel"
+          aria-labelledby="home-tab-about"
+          className="np-adm-tab-panel"
+        >
+          <div className="np-admin-grid-2">
             <div className="np-admin-field">
               <label htmlFor="about-eyebrow">Label bagian</label>
               <input
@@ -226,6 +269,18 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 onChange={event => updateAbout({ eyebrow: event.target.value })}
               />
             </div>
+            <div className="np-admin-field">
+              <label htmlFor="about-link-label">Label tombol ajakan</label>
+              <input
+                id="about-link-label"
+                className="np-admin-input"
+                value={about.linkLabel}
+                onChange={event => updateAbout({ linkLabel: event.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="np-admin-grid-2">
             <div className="np-admin-field">
               <label htmlFor="about-line-1">Judul baris pertama</label>
               <input
@@ -246,86 +301,135 @@ export function HomeEditor({ content, onChange }: EditorProps) {
             </div>
           </div>
 
-          <div className="np-admin-grid-2">
-            <div className="np-admin-field">
-              <label htmlFor="about-intro">Paragraf pengantar</label>
-              <textarea
-                id="about-intro"
-                className="np-admin-textarea"
-                value={about.intro}
-                onChange={event => updateAbout({ intro: event.target.value })}
-              />
-            </div>
-            <div className="np-admin-field">
-              <label htmlFor="about-link-label">Label tombol ajakan</label>
-              <input
-                id="about-link-label"
-                className="np-admin-input"
-                value={about.linkLabel}
-                onChange={event => updateAbout({ linkLabel: event.target.value })}
-              />
-            </div>
+          <div className="np-admin-field">
+            <label htmlFor="about-intro">Paragraf pengantar</label>
+            <textarea
+              id="about-intro"
+              className="np-admin-textarea"
+              value={about.intro}
+              onChange={event => updateAbout({ intro: event.target.value })}
+            />
           </div>
 
           <div className="np-adm-divider-block">
             <div className="np-adm-block-head">
-              <h3>Prinsip Studio</h3>
+              <div>
+                <h3>Prinsip Studio ({about.principles.length})</h3>
+                <p className="np-admin-field-hint">
+                  Tiga hingga beberapa prinsip kerja yang tampil pada bagian Tentang Kami di beranda.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="np-admin-btn-secondary"
+                onClick={() =>
+                  updateAbout({
+                    principles: [
+                      ...about.principles,
+                      { title: 'Prinsip Baru', description: 'Penjelasan singkat pendekatan kerja studio.' },
+                    ],
+                  })
+                }
+              >
+                <PlusIcon />
+                <span>Tambah Prinsip</span>
+              </button>
             </div>
-            <div className="np-adm-table-wrap">
-              <table className="np-adm-table">
-                <thead>
-                  <tr>
-                    <th scope="col">No.</th>
-                    <th scope="col">Judul Prinsip</th>
-                    <th scope="col">Penjelasan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {about.principles.map((principle, index) => (
-                    <tr key={`principle-${index}`}>
-                      <td className="np-adm-col-num">0{index + 1}</td>
-                      <td>
-                        <label htmlFor={`principle-title-${index}`} className="sr-only">
-                          Prinsip 0{index + 1}
-                        </label>
-                        <input
-                          id={`principle-title-${index}`}
-                          className="np-admin-input"
-                          value={principle.title}
-                          onChange={event => {
-                            const next = [...about.principles]
-                            next[index] = { ...principle, title: event.target.value }
-                            updateAbout({ principles: next })
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <label htmlFor={`principle-desc-${index}`} className="sr-only">
-                          Penjelasan prinsip 0{index + 1}
-                        </label>
-                        <input
-                          id={`principle-desc-${index}`}
-                          className="np-admin-input"
-                          value={principle.description}
-                          onChange={event => {
-                            const next = [...about.principles]
-                            next[index] = { ...principle, description: event.target.value }
-                            updateAbout({ principles: next })
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+            <div className="np-adm-stack-cards">
+              {about.principles.map((principle, index) => (
+                <div key={`principle-${index}`} className="np-admin-subcard">
+                  <div className="np-admin-subcard-head">
+                    <span className="np-adm-chip">Prinsip {String(index + 1).padStart(2, '0')}</span>
+                    <div className="np-adm-action-group">
+                      <button
+                        type="button"
+                        className="np-adm-table-btn"
+                        disabled={index === 0}
+                        aria-label={`Naikkan prinsip ${index + 1}`}
+                        onClick={() => movePrinciple(index, -1)}
+                      >
+                        <ArrowUpIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="np-adm-table-btn"
+                        disabled={index === about.principles.length - 1}
+                        aria-label={`Turunkan prinsip ${index + 1}`}
+                        onClick={() => movePrinciple(index, 1)}
+                      >
+                        <ArrowDownIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="np-adm-table-btn is-danger"
+                        disabled={about.principles.length <= 1}
+                        aria-label={`Hapus prinsip ${index + 1}`}
+                        onClick={() =>
+                          updateAbout({
+                            principles: about.principles.filter((_, idx) => idx !== index),
+                          })
+                        }
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="np-admin-field">
+                    <label htmlFor={`principle-title-${index}`}>Judul prinsip</label>
+                    <input
+                      id={`principle-title-${index}`}
+                      className="np-admin-input"
+                      value={principle.title}
+                      onChange={event => {
+                        const next = [...about.principles]
+                        next[index] = { ...principle, title: event.target.value }
+                        updateAbout({ principles: next })
+                      }}
+                    />
+                  </div>
+                  <div className="np-admin-field">
+                    <label htmlFor={`principle-desc-${index}`}>Penjelasan prinsip</label>
+                    <textarea
+                      id={`principle-desc-${index}`}
+                      className="np-admin-textarea is-compact"
+                      value={principle.description}
+                      onChange={event => {
+                        const next = [...about.principles]
+                        next[index] = { ...principle, description: event.target.value }
+                        updateAbout({ principles: next })
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {activeTab === 'cta' && (
-        <>
-          <div className="np-admin-grid-3">
+        <div
+          id="home-panel-cta"
+          role="tabpanel"
+          aria-labelledby="home-tab-cta"
+          className="np-adm-tab-panel"
+        >
+          <div className="np-admin-studio-preview is-plum" aria-label="Pratinjau pita ajakan kolaborasi">
+            <span className="np-admin-studio-preview-tag">{ctaBand.eyebrow || 'AJAKAN KOLABORASI'}</span>
+            <p className="np-admin-studio-preview-title">
+              {ctaBand.headingPrefix}
+              <em>{ctaBand.headingEmphasis}</em>
+            </p>
+            {ctaBand.description && (
+              <p className="np-admin-studio-preview-desc">{ctaBand.description}</p>
+            )}
+            <div className="np-admin-studio-preview-actions" aria-hidden="true">
+              <span className="np-admin-preview-pill is-light">{ctaBand.buttonLabel || 'Label tombol CTA'}</span>
+            </div>
+          </div>
+
+          <div className="np-admin-grid-2">
             <div className="np-admin-field">
               <label htmlFor="cta-eyebrow">Label atas CTA</label>
               <input
@@ -335,6 +439,18 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 onChange={event => updateCta({ eyebrow: event.target.value })}
               />
             </div>
+            <div className="np-admin-field">
+              <label htmlFor="cta-btn">Label tombol CTA</label>
+              <input
+                id="cta-btn"
+                className="np-admin-input"
+                value={ctaBand.buttonLabel}
+                onChange={event => updateCta({ buttonLabel: event.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="np-admin-grid-2">
             <div className="np-admin-field">
               <label htmlFor="cta-prefix">Judul awal</label>
               <input
@@ -355,27 +471,16 @@ export function HomeEditor({ content, onChange }: EditorProps) {
             </div>
           </div>
 
-          <div className="np-admin-grid-2">
-            <div className="np-admin-field">
-              <label htmlFor="cta-desc">Deskripsi CTA</label>
-              <textarea
-                id="cta-desc"
-                className="np-admin-textarea"
-                value={ctaBand.description}
-                onChange={event => updateCta({ description: event.target.value })}
-              />
-            </div>
-            <div className="np-admin-field">
-              <label htmlFor="cta-btn">Label tombol CTA</label>
-              <input
-                id="cta-btn"
-                className="np-admin-input"
-                value={ctaBand.buttonLabel}
-                onChange={event => updateCta({ buttonLabel: event.target.value })}
-              />
-            </div>
+          <div className="np-admin-field">
+            <label htmlFor="cta-desc">Deskripsi CTA</label>
+            <textarea
+              id="cta-desc"
+              className="np-admin-textarea"
+              value={ctaBand.description}
+              onChange={event => updateCta({ description: event.target.value })}
+            />
           </div>
-        </>
+        </div>
       )}
     </section>
   )
@@ -396,37 +501,55 @@ export function ContactEditor({ content, onChange }: EditorProps) {
       <div className="np-admin-panel-header">
         <div>
           <h2 id="contact-settings-heading">Kontak Studio &amp; Identitas Footer</h2>
-          <p>Nomor WhatsApp dan akun sosial ini dipakai di seluruh tombol kontak situs publik.</p>
+          <p>Nomor WhatsApp dan akun sosial ini dipakai di seluruh tombol konsultasi serta footer situs publik.</p>
         </div>
       </div>
 
-      <div className="np-admin-grid-2">
-        <div className="np-admin-field">
-          <label htmlFor="contact-wa">Nomor WhatsApp (kode negara tanpa +)</label>
-          <input
-            id="contact-wa"
-            className="np-admin-input"
-            value={contact.whatsappNumber}
-            placeholder="6285600604388"
-            onChange={event => updateContact({ whatsappNumber: event.target.value })}
-          />
-          <span className="np-admin-field-hint">
-            Format aktif: {previewWaHref || 'Isi nomor WhatsApp untuk mengaktifkan tautan.'}
-          </span>
+      <div className="np-admin-subcard">
+        <div className="np-adm-block-head">
+          <h3>Kanal Kontak Aktif</h3>
+          <div className="np-admin-row-actions">
+            {previewWaHref && (
+              <a href={previewWaHref} target="_blank" rel="noreferrer" className="np-admin-btn-secondary">
+                <ExternalLinkIcon />
+                <span>Uji WhatsApp</span>
+              </a>
+            )}
+            {contact.instagramUrl && (
+              <a href={contact.instagramUrl} target="_blank" rel="noreferrer" className="np-admin-btn-secondary">
+                <ExternalLinkIcon />
+                <span>Buka Instagram</span>
+              </a>
+            )}
+          </div>
         </div>
 
-        <div className="np-admin-field">
-          <label htmlFor="contact-ig-handle">Handle Instagram</label>
-          <input
-            id="contact-ig-handle"
-            className="np-admin-input"
-            value={contact.instagramHandle}
-            onChange={event => updateContact({ instagramHandle: event.target.value })}
-          />
-        </div>
-      </div>
+        <div className="np-admin-grid-2">
+          <div className="np-admin-field">
+            <label htmlFor="contact-wa">Nomor WhatsApp (kode negara tanpa +)</label>
+            <input
+              id="contact-wa"
+              className="np-admin-input"
+              value={contact.whatsappNumber}
+              placeholder="6285600604388"
+              onChange={event => updateContact({ whatsappNumber: event.target.value })}
+            />
+            <span className="np-admin-field-hint">
+              Format aktif: {previewWaHref || 'Isi nomor WhatsApp untuk mengaktifkan tautan.'}
+            </span>
+          </div>
 
-      <div className="np-admin-grid-2">
+          <div className="np-admin-field">
+            <label htmlFor="contact-ig-handle">Handle Instagram</label>
+            <input
+              id="contact-ig-handle"
+              className="np-admin-input"
+              value={contact.instagramHandle}
+              onChange={event => updateContact({ instagramHandle: event.target.value })}
+            />
+          </div>
+        </div>
+
         <div className="np-admin-field">
           <label htmlFor="contact-ig-url">URL Profil Instagram</label>
           <input
@@ -437,39 +560,34 @@ export function ContactEditor({ content, onChange }: EditorProps) {
             onChange={event => updateContact({ instagramUrl: event.target.value })}
           />
         </div>
+      </div>
 
-        <div className="np-admin-field">
-          <label htmlFor="contact-location">Lokasi studio di footer</label>
-          <input
-            id="contact-location"
-            className="np-admin-input"
-            value={contact.locationLabel}
-            onChange={event => updateContact({ locationLabel: event.target.value })}
-          />
+      <div className="np-admin-subcard">
+        <div className="np-adm-block-head">
+          <h3>Identitas Footer</h3>
         </div>
-      </div>
 
-      <div className="np-admin-field">
-        <label htmlFor="contact-copyright">Teks hak cipta footer</label>
-        <input
-          id="contact-copyright"
-          className="np-admin-input"
-          value={contact.copyrightText}
-          onChange={event => updateContact({ copyrightText: event.target.value })}
-        />
-      </div>
+        <div className="np-admin-grid-2">
+          <div className="np-admin-field">
+            <label htmlFor="contact-location">Lokasi studio di footer</label>
+            <input
+              id="contact-location"
+              className="np-admin-input"
+              value={contact.locationLabel}
+              onChange={event => updateContact({ locationLabel: event.target.value })}
+            />
+          </div>
 
-      <div className="np-admin-row-actions">
-        {previewWaHref && (
-          <a href={previewWaHref} target="_blank" rel="noreferrer" className="np-admin-btn-secondary">
-            Uji Tautan WhatsApp
-          </a>
-        )}
-        {contact.instagramUrl && (
-          <a href={contact.instagramUrl} target="_blank" rel="noreferrer" className="np-admin-btn-secondary">
-            Buka Profil Instagram
-          </a>
-        )}
+          <div className="np-admin-field">
+            <label htmlFor="contact-copyright">Teks hak cipta footer</label>
+            <input
+              id="contact-copyright"
+              className="np-admin-input"
+              value={contact.copyrightText}
+              onChange={event => updateContact({ copyrightText: event.target.value })}
+            />
+          </div>
+        </div>
       </div>
     </section>
   )
