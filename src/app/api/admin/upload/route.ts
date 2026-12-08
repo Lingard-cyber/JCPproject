@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '../../../../lib/admin-auth'
 import { listPublicMediaAssets, STUDIO_MEDIA_BUCKET } from '../../../../lib/cms-store'
 import { createAdminSupabaseClient } from '../../../../lib/supabase/admin'
-import { hasSupabaseAdminConfig } from '../../../../lib/supabase/config'
+import { getSupabaseAdminConfigStatus } from '../../../../lib/supabase/config'
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
@@ -32,11 +32,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sesi admin belum aktif.' }, { status: 401 })
   }
 
-  if (!hasSupabaseAdminConfig()) {
+  const adminConfigStatus = getSupabaseAdminConfigStatus()
+  if (!adminConfigStatus.ok) {
     return NextResponse.json(
       {
-        error:
-          'SUPABASE_SERVICE_ROLE_KEY belum diisi di environment server. Tambahkan Secret / service_role key dari Supabase Dashboard untuk mengunggah media.',
+        error: adminConfigStatus.message,
       },
       { status: 503 },
     )
@@ -79,9 +79,14 @@ export async function POST(request: Request) {
       })
 
     if (uploadError) {
+      const isAuthKeyError = /invalid api key|jwt|unauthorized/i.test(uploadError.message)
       return NextResponse.json(
-        { error: `Gagal mengunggah ke Supabase Storage: ${uploadError.message}` },
-        { status: 500 },
+        {
+          error: isAuthKeyError
+            ? `Gagal mengunggah ke Supabase Storage: ${uploadError.message}. Periksa SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY di file .env server.`
+            : `Gagal mengunggah ke Supabase Storage: ${uploadError.message}`,
+        },
+        { status: isAuthKeyError ? 503 : 500 },
       )
     }
 
@@ -94,9 +99,10 @@ export async function POST(request: Request) {
       url: publicUrl,
       assets,
     })
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error && error.message ? error.message : 'Gagal mengunggah file media.'
     return NextResponse.json(
-      { error: 'Gagal mengunggah file media.' },
+      { error: message },
       { status: 500 },
     )
   }

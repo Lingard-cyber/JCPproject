@@ -259,8 +259,18 @@
   box-shadow: 0 0 0 3px var(--adm-violet-ring);
 }
 
-.np-admin-input[aria-invalid='true'] {
+.np-admin-input[aria-invalid='true'],
+.np-admin-textarea[aria-invalid='true'],
+.np-admin-select[aria-invalid='true'] {
   border-color: var(--adm-danger-border);
+  background: var(--adm-danger-bg);
+}
+
+.np-admin-field-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-danger-fg);
+  line-height: 1.45;
 }
 
 .np-admin-textarea {
@@ -308,6 +318,12 @@
   border-color: var(--adm-success-border);
   background: var(--adm-success-bg);
   color: var(--adm-success-fg);
+}
+
+.np-admin-alert.is-warning {
+  border-color: var(--adm-warn-border);
+  background: var(--adm-warn-bg);
+  color: var(--adm-warn-fg);
 }
 
 .np-admin-alert svg {

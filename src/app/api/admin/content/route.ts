@@ -2,14 +2,15 @@ import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { isAdminAuthenticated } from '../../../../lib/admin-auth'
 import {
+  CmsAdminAuthError,
   CmsValidationError,
-  listPublicMediaAssets,
+  listPublicMediaAssetsWithStatus,
   readCmsContent,
   resetCmsContent,
   writeCmsContent,
 } from '../../../../lib/cms-store'
 import type { CmsContent } from '../../../../lib/cms-types'
-import { hasSupabaseAdminConfig } from '../../../../lib/supabase/config'
+import { getSupabaseAdminConfigStatus } from '../../../../lib/supabase/config'
 
 function revalidateSiteRoutes() {
   revalidatePath('/', 'layout')
@@ -26,12 +27,16 @@ export async function GET() {
   }
 
   try {
-    const [content, assets] = await Promise.all([
+    const [content, mediaResult] = await Promise.all([
       readCmsContent({ strict: true }),
-      listPublicMediaAssets(),
+      listPublicMediaAssetsWithStatus(),
     ])
 
-    return NextResponse.json({ content, assets })
+    return NextResponse.json({
+      content,
+      assets: mediaResult.assets,
+      adminWriteWarning: mediaResult.adminWriteWarning,
+    })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gagal memuat konten CMS dari Supabase.'
     return NextResponse.json({ error: message }, { status: 500 })
@@ -43,11 +48,11 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Sesi admin belum aktif.' }, { status: 401 })
   }
 
-  if (!hasSupabaseAdminConfig()) {
+  const adminConfigStatus = getSupabaseAdminConfigStatus()
+  if (!adminConfigStatus.ok) {
     return NextResponse.json(
       {
-        error:
-          'SUPABASE_SERVICE_ROLE_KEY belum diisi di environment server. Tambahkan Secret / service_role key dari Supabase Dashboard agar perubahan dapat disimpan.',
+        error: adminConfigStatus.message,
       },
       { status: 503 },
     )
@@ -66,6 +71,9 @@ export async function PUT(request: Request) {
     if (error instanceof CmsValidationError) {
       return NextResponse.json({ error: error.message }, { status: 400 })
     }
+    if (error instanceof CmsAdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: 503 })
+    }
     const message = error instanceof Error ? error.message : 'Gagal menyimpan perubahan konten ke Supabase.'
     return NextResponse.json({ error: message }, { status: 500 })
   }
@@ -76,11 +84,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sesi admin belum aktif.' }, { status: 401 })
   }
 
-  if (!hasSupabaseAdminConfig()) {
+  const adminConfigStatus = getSupabaseAdminConfigStatus()
+  if (!adminConfigStatus.ok) {
     return NextResponse.json(
       {
-        error:
-          'SUPABASE_SERVICE_ROLE_KEY belum diisi di environment server. Tambahkan Secret / service_role key dari Supabase Dashboard agar reset konten dapat dijalankan.',
+        error: adminConfigStatus.message,
       },
       { status: 503 },
     )
@@ -96,6 +104,9 @@ export async function POST(request: Request) {
     revalidateSiteRoutes()
     return NextResponse.json({ ok: true, content: reset })
   } catch (error) {
+    if (error instanceof CmsAdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: 503 })
+    }
     const message = error instanceof Error ? error.message : 'Gagal mengatur ulang konten ke data awal.'
     return NextResponse.json({ error: message }, { status: 500 })
   }

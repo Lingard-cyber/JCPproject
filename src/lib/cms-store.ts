@@ -16,8 +16,9 @@ import type {
   StudioMediaAsset,
 } from './cms-types'
 import { createAdminSupabaseClient } from './supabase/admin'
-import { hasSupabaseAdminConfig, hasSupabaseConfig } from './supabase/config'
+import { getSupabaseAdminConfigStatus, hasSupabaseConfig } from './supabase/config'
 import { createPublicSupabaseClient } from './supabase/public'
+import { normalizeCmsContentForSave, validateCmsContentPayload } from './cms-validation'
 
 export const STUDIO_MEDIA_BUCKET = 'studio-media'
 const STUDIO_UPLOAD_FOLDER = 'uploads'
@@ -33,45 +34,41 @@ export class CmsValidationError extends Error {
   }
 }
 
+export class CmsAdminAuthError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CmsAdminAuthError'
+  }
+}
+
+function throwSupabaseWriteError(prefix: string, error: { message: string }): never {
+  if (/invalid api key|jwt|unauthorized/i.test(error.message)) {
+    throw new CmsAdminAuthError(
+      `${prefix}: ${error.message}. Periksa SUPABASE_SERVICE_ROLE_KEY atau SUPABASE_SECRET_KEY pada file .env server dan pastikan nilainya sesuai dengan Supabase Dashboard > Project Settings > API Keys.`,
+    )
+  }
+  throw new Error(`${prefix}: ${error.message}`)
+}
+
 function cloneDefaults(): CmsContent {
   return JSON.parse(JSON.stringify(defaultCmsContent)) as CmsContent
 }
 
-function assertUniqueKeys<T>(items: T[], getKey: (item: T) => string, label: string) {
-  const seen = new Set<string>()
-  for (const item of items) {
-    const key = getKey(item).trim()
-    if (!key) {
-      throw new CmsValidationError(`Setiap item ${label} wajib memiliki identitas/slug yang tidak kosong.`)
-    }
-    if (seen.has(key)) {
-      throw new CmsValidationError(`Terdapat duplikat ${label} dengan kunci "${key}".`)
-    }
-    seen.add(key)
-  }
-}
-
 function validateCmsContent(content: CmsContent): CmsContent {
-  const works = Array.isArray(content.works) ? content.works : []
-  const services = Array.isArray(content.services) ? content.services : []
-  const priceCategories = Array.isArray(content.priceCategories) ? content.priceCategories : []
-  const workSamples = Array.isArray(content.workSamples) ? content.workSamples : []
-  const socialGallery = Array.isArray(content.socialGallery) ? content.socialGallery : []
-
-  assertUniqueKeys(works, item => item.id, 'Karya Pilihan')
-  assertUniqueKeys(services, item => item.slug, 'Layanan')
-  assertUniqueKeys(priceCategories, item => item.slug, 'Kategori Harga')
-  assertUniqueKeys(workSamples, item => item.slug, 'Contoh Portofolio')
-  assertUniqueKeys(socialGallery, item => item.shortcode, 'Galeri Instagram')
-
-  return {
+  const safeContent: CmsContent = {
     ...content,
-    works,
-    services,
-    priceCategories,
-    workSamples,
-    socialGallery,
+    works: Array.isArray(content.works) ? content.works : [],
+    services: Array.isArray(content.services) ? content.services : [],
+    priceCategories: Array.isArray(content.priceCategories) ? content.priceCategories : [],
+    workSamples: Array.isArray(content.workSamples) ? content.workSamples : [],
+    socialGallery: Array.isArray(content.socialGallery) ? content.socialGallery : [],
   }
+  const normalized = normalizeCmsContentForSave(safeContent)
+  const issues = validateCmsContentPayload(normalized)
+  if (issues.length > 0) {
+    throw new CmsValidationError(issues[0].message)
+  }
+  return normalized
 }
 
 export async function readCmsContent(options?: { strict?: boolean }): Promise<CmsContent> {
@@ -238,7 +235,7 @@ async function syncListTable(
     .select(`id, ${keyColumn}`)
 
   if (fetchError) {
-    throw new Error(`Gagal membaca tabel ${table}: ${fetchError.message}`)
+    throwSupabaseWriteError(`Gagal membaca tabel ${table}`, fetchError)
   }
 
   const incomingKeys = new Set(rows.map(row => String(row[keyColumn])))
@@ -254,7 +251,7 @@ async function syncListTable(
       .in('id', removedIds)
 
     if (deleteError) {
-      throw new Error(`Gagal menghapus data lama di ${table}: ${deleteError.message}`)
+      throwSupabaseWriteError(`Gagal menghapus data lama di ${table}`, deleteError)
     }
   }
 
@@ -264,7 +261,7 @@ async function syncListTable(
       .upsert(rows, { onConflict: keyColumn })
 
     if (upsertError) {
-      throw new Error(`Gagal menyimpan data di ${table}: ${upsertError.message}`)
+      throwSupabaseWriteError(`Gagal menyimpan data di ${table}`, upsertError)
     }
   }
 }
@@ -289,7 +286,7 @@ export async function writeCmsContent(content: CmsContent): Promise<CmsContent> 
     )
 
   if (settingsError) {
-    throw new Error(`Gagal menyimpan pengaturan situs: ${settingsError.message}`)
+    throwSupabaseWriteError('Gagal menyimpan pengaturan situs', settingsError)
   }
 
   await syncListTable(
@@ -427,9 +424,13 @@ async function listLocalStaticAssets(): Promise<StudioMediaAsset[]> {
   return assets.sort((a, b) => a.url.localeCompare(b.url))
 }
 
-async function listSupabaseStorageAssets(): Promise<StudioMediaAsset[]> {
-  if (!hasSupabaseAdminConfig()) {
-    return []
+async function listSupabaseStorageAssetsWithStatus(): Promise<{
+  assets: StudioMediaAsset[]
+  adminWriteWarning: string | null
+}> {
+  const adminStatus = getSupabaseAdminConfigStatus()
+  if (!adminStatus.ok) {
+    return { assets: [], adminWriteWarning: adminStatus.message }
   }
 
   try {
@@ -441,8 +442,19 @@ async function listSupabaseStorageAssets(): Promise<StudioMediaAsset[]> {
         sortBy: { column: 'created_at', order: 'desc' },
       })
 
-    if (error || !data) {
-      return []
+    if (error) {
+      if (/invalid api key|jwt|unauthorized/i.test(error.message)) {
+        return {
+          assets: [],
+          adminWriteWarning:
+            'Kunci admin Supabase (SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY) di server ditolak oleh Supabase (Invalid API key). Perubahan tidak akan tersimpan sampai kunci di file .env server diperbarui.',
+        }
+      }
+      return { assets: [], adminWriteWarning: null }
+    }
+
+    if (!data) {
+      return { assets: [], adminWriteWarning: null }
     }
 
     const uploaded: StudioMediaAsset[] = []
@@ -466,16 +478,27 @@ async function listSupabaseStorageAssets(): Promise<StudioMediaAsset[]> {
       })
     }
 
-    return uploaded
+    return { assets: uploaded, adminWriteWarning: null }
   } catch {
-    return []
+    return { assets: [], adminWriteWarning: null }
+  }
+}
+
+export async function listPublicMediaAssetsWithStatus(): Promise<{
+  assets: StudioMediaAsset[]
+  adminWriteWarning: string | null
+}> {
+  const [storageResult, localAssets] = await Promise.all([
+    listSupabaseStorageAssetsWithStatus(),
+    listLocalStaticAssets(),
+  ])
+  return {
+    assets: [...storageResult.assets, ...localAssets],
+    adminWriteWarning: storageResult.adminWriteWarning,
   }
 }
 
 export async function listPublicMediaAssets(): Promise<StudioMediaAsset[]> {
-  const [storageAssets, localAssets] = await Promise.all([
-    listSupabaseStorageAssets(),
-    listLocalStaticAssets(),
-  ])
-  return [...storageAssets, ...localAssets]
+  const { assets } = await listPublicMediaAssetsWithStatus()
+  return assets
 }

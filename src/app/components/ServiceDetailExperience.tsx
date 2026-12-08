@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import Link from './SiteLink'
 import ServicePageBackdrop from './ServicePageBackdrop'
 import type { ProductionService } from '../layanan/services'
@@ -194,12 +194,29 @@ export default function ServiceDetailExperience({
 
   const [stepIndex, setStepIndex] = useState(0)
   const [hoveredStepIndex, setHoveredStepIndex] = useState<number | null>(null)
-  const reduceMotion = useReducedMotion()
-  const [flowMotionPaused, setFlowMotionPaused] = useState(false)
-  const [isAutoStepping, setIsAutoStepping] = useState(false)
   const [briefSelections, setBriefSelections] = useState<boolean[]>(() =>
     briefOptions.map((_, index) => index === 0),
   )
+  const [briefNote, setBriefNote] = useState('')
+  const [briefCopyStatus, setBriefCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [briefSpot, setBriefSpot] = useState<{ x: number; y: number }>({ x: 82, y: 18 })
+
+  const reduceMotion = useReducedMotion()
+  const briefSectionRef = useRef<HTMLElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const { scrollYProgress: briefScrollProgress } = useScroll({
+    target: briefSectionRef,
+    offset: ['start end', 'end start'],
+  })
+  const briefBackdropY = useTransform(briefScrollProgress, [0, 1], [-22, 22])
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const tabButtonRefs = useRef<(HTMLButtonElement | null)[]>([])
   const timelineLength = service.timeline.length
@@ -210,15 +227,6 @@ export default function ServiceDetailExperience({
     '--flow-progress': timelineLength > 1 ? displayStepIndex / (timelineLength - 1) : 1,
     '--flow-vertical-progress': timelineLength > 0 ? (displayStepIndex + 1) / timelineLength : 0,
   }
-  const isFlowAnimated = !reduceMotion && !flowMotionPaused
-
-  useEffect(() => {
-    if (!isAutoStepping || timelineLength <= 1 || reduceMotion) return
-    const timer = window.setInterval(() => {
-      setStepIndex(current => (current + 1) % timelineLength)
-    }, 2400)
-    return () => window.clearInterval(timer)
-  }, [isAutoStepping, reduceMotion, timelineLength])
 
   const activeScopeTitle = service.scope[scopeIndex] ?? service.name
   const rawActiveFrame = serviceFrames[frameIndex % serviceFrames.length] ?? {
@@ -235,10 +243,17 @@ export default function ServiceDetailExperience({
 
   const selectedBrief = briefOptions.filter((_, index) => briefSelections[index])
   const selectedBriefCount = selectedBrief.length
-  const briefMessage = `Halo North Production, saya ingin berdiskusi tentang ${service.name.toLowerCase()}${selectedBrief.length ? ` untuk ${selectedBrief.map(item => item.toLowerCase()).join(', ')}` : ''}.`
+  const cleanBriefNote = briefNote.trim().replace(/\.+$/, '')
+  const briefMessage = `Halo North Production, saya ingin berdiskusi tentang ${service.name.toLowerCase()}${
+    selectedBrief.length ? ` untuk ${selectedBrief.map(item => item.toLowerCase()).join(', ')}` : ''
+  }${cleanBriefNote ? `. Catatan: ${cleanBriefNote}` : ''}.`
   const briefUrl = new URL(whatsappLink(undefined, whatsappNumber))
   briefUrl.searchParams.set('text', briefMessage)
   const pricePath = PRICE_PATHS_BY_SERVICE[service.slug]
+  const briefPanelStyle = {
+    '--brief-spot-x': `${briefSpot.x}%`,
+    '--brief-spot-y': `${briefSpot.y}%`,
+  } as CSSProperties
 
   const monitorFrameStyle = {
     '--spot-x': `${spotPosition.x}%`,
@@ -278,6 +293,52 @@ export default function ServiceDetailExperience({
     setBriefSelections(current =>
       current.map((value, currentIndex) => (currentIndex === index ? !value : value)),
     )
+  }
+
+  const handleBriefPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || reduceMotion) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
+    const x = Math.min(96, Math.max(4, Math.round(((event.clientX - bounds.left) / bounds.width) * 100)))
+    const y = Math.min(96, Math.max(4, Math.round(((event.clientY - bounds.top) / bounds.height) * 100)))
+    setBriefSpot({ x, y })
+  }
+
+  const handleCopyBrief = async () => {
+    const scheduleReset = () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = window.setTimeout(() => setBriefCopyStatus('idle'), 2400)
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(briefMessage)
+        setBriefCopyStatus('copied')
+        scheduleReset()
+        return
+      }
+    } catch {
+      // Fallback below when Clipboard API is unavailable or denied.
+    }
+
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = briefMessage
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      setBriefCopyStatus(copied ? 'copied' : 'error')
+      scheduleReset()
+    } catch {
+      setBriefCopyStatus('error')
+      scheduleReset()
+    }
   }
 
   const handleDetailPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
@@ -998,45 +1059,9 @@ export default function ServiceDetailExperience({
               </h2>
             </div>
 
-            <div className={styles.flowHeaderSide}>
-              <p className={styles.flowDesc}>
-                Klik setiap simpul alur atau putar simulasi otomatis untuk melihat urutan pengerjaan dari brief hingga
-                serah terima.
-              </p>
-
-              {timelineLength > 0 && (
-                <div className={styles.flowToolbar}>
-                  <button
-                    type="button"
-                    aria-pressed={isAutoStepping}
-                    className={`${styles.flowControlBtn}${isAutoStepping ? ` ${styles.flowControlBtnActive}` : ''}`}
-                    onClick={() => {
-                      if (reduceMotion) return
-                      setIsAutoStepping(current => !current)
-                    }}
-                    disabled={Boolean(reduceMotion)}
-                  >
-                    <span className={styles.flowTransportIcon} aria-hidden="true">
-                      {isAutoStepping ? '❚❚' : '▶'}
-                    </span>
-                    <span>{isAutoStepping ? 'Hentikan simulasi tahap' : 'Putar simulasi tahap'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-pressed={!isFlowAnimated}
-                    className={styles.flowControlBtn}
-                    onClick={() => setFlowMotionPaused(current => !current)}
-                    disabled={Boolean(reduceMotion)}
-                  >
-                    <span className={styles.flowTransportIcon} aria-hidden="true">
-                      {isFlowAnimated ? '❚❚' : '▶'}
-                    </span>
-                    <span>{isFlowAnimated ? 'Jeda animasi alur' : 'Putar animasi alur'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
+            <p className={styles.flowDesc}>
+              Klik setiap simpul alur untuk melihat urutan pengerjaan dari brief hingga serah terima.
+            </p>
           </div>
 
           {timelineLength === 0 ? (
@@ -1044,7 +1069,7 @@ export default function ServiceDetailExperience({
               Tahapan alur produksi untuk layanan ini belum ditambahkan di CMS.
             </div>
           ) : (
-            <div className={`${styles.flowChartWrap}${!isFlowAnimated ? ` ${styles.flowChartPaused}` : ''}`}>
+            <div className={styles.flowChartWrap}>
               <div
                 className={styles.flowDiagram}
                 style={flowDiagramStyle}
@@ -1054,14 +1079,11 @@ export default function ServiceDetailExperience({
               >
                 <div className={styles.flowHoverTrack} aria-hidden="true">
                   <span className={styles.flowSpineFill} />
-                  <span className={styles.flowSpineRunner} />
                 </div>
 
                 {service.timeline.map((step, index) => {
                   const isActive = displayStepIndex === index
                   const isReached = index <= displayStepIndex
-                  const hasNext = index < timelineLength - 1
-                  const isConnectorReached = index < displayStepIndex
                   const nodeStateLabel =
                     hoveredStepIndex === index
                       ? 'Pratinjau tahap'
@@ -1092,10 +1114,7 @@ export default function ServiceDetailExperience({
                         }`}
                         onFocus={() => setHoveredStepIndex(index)}
                         onBlur={() => setHoveredStepIndex(null)}
-                        onClick={() => {
-                          setIsAutoStepping(false)
-                          setStepIndex(index)
-                        }}
+                        onClick={() => setStepIndex(index)}
                       >
                         <div className={styles.flowNodeTop}>
                           <span className={styles.flowNodeNum}>0{index + 1}</span>
@@ -1103,20 +1122,6 @@ export default function ServiceDetailExperience({
                         </div>
                         <strong className={styles.flowNodeTitle}>{step.title}</strong>
                       </button>
-
-                      {hasNext && (
-                        <div
-                          className={`${styles.flowConnector}${isConnectorReached ? ` ${styles.flowConnectorReached}` : ''}`}
-                          aria-hidden="true"
-                        >
-                          <svg className={styles.flowConnectorSvg} viewBox="0 0 28 16">
-                            <path className={styles.flowTrackBase} d="M 2 8 L 20 8" />
-                            {isConnectorReached && <path className={styles.flowTrackActive} d="M 2 8 L 20 8" />}
-                            <path className={styles.flowPulseStroke} d="M 2 8 L 20 8" />
-                            <polygon className={styles.flowArrowHead} points="19,3.5 26.5,8 19,12.5" />
-                          </svg>
-                        </div>
-                      )}
                     </div>
                   )
                 })}
@@ -1149,10 +1154,7 @@ export default function ServiceDetailExperience({
                       type="button"
                       className={styles.flowStepNavBtn}
                       aria-label="Tahap sebelumnya"
-                      onClick={() => {
-                        setIsAutoStepping(false)
-                        setStepIndex(index => (index + timelineLength - 1) % timelineLength)
-                      }}
+                      onClick={() => setStepIndex(index => (index + timelineLength - 1) % timelineLength)}
                     >
                       ← Sebelumnya
                     </button>
@@ -1160,10 +1162,7 @@ export default function ServiceDetailExperience({
                       type="button"
                       className={`${styles.flowStepNavBtn} ${styles.flowStepNavPrimary}`}
                       aria-label="Tahap berikutnya"
-                      onClick={() => {
-                        setIsAutoStepping(false)
-                        setStepIndex(index => (index + 1) % timelineLength)
-                      }}
+                      onClick={() => setStepIndex(index => (index + 1) % timelineLength)}
                     >
                       Berikutnya →
                     </button>
@@ -1175,43 +1174,199 @@ export default function ServiceDetailExperience({
         </div>
       </section>
 
-      <section className={styles.briefSection} id={`brief-${service.slug}`} aria-labelledby="service-brief-title">
+      <section
+        ref={briefSectionRef}
+        className={styles.briefSection}
+        id={`brief-${service.slug}`}
+        aria-labelledby="service-brief-title"
+      >
+        <motion.div
+          className={styles.briefBackdropAura}
+          style={reduceMotion ? undefined : { y: briefBackdropY }}
+          aria-hidden="true"
+        />
+
         <div className={styles.briefContainer} data-scroll-reveal="off">
-          <div className={styles.briefIntro}>
-            <p className={styles.eyebrow}>North Production · Yogyakarta</p>
+          <motion.div
+            className={styles.briefIntro}
+            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.18 }}
+            transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <p className={styles.briefEyebrow}>North Production · Yogyakarta</p>
             <h2 className={styles.briefTitle} id="service-brief-title">
               {service.ctaTitle}
             </h2>
             <p className={styles.briefDesc}>Ceritakan kebutuhan, jadwal, dan tujuan visual Anda kepada tim kami.</p>
+
+            <div className={styles.briefSnapshotCard}>
+              <div className={styles.briefSnapshotThumb}>
+                <img
+                  src={activeFrameSrc}
+                  alt=""
+                  width={168}
+                  height={126}
+                  loading="lazy"
+                  onError={() => markFrameFailed(rawActiveFrame.src)}
+                />
+              </div>
+              <div className={styles.briefSnapshotCopy}>
+                <span className={styles.briefSnapshotTag}>Konteks pilihan · {service.name}</span>
+                <strong>
+                  {briefOptions.length > 0
+                    ? selectedBriefCount > 0
+                      ? `${selectedBriefCount} dari ${briefOptions.length} cakupan masuk brief`
+                      : 'Belum ada cakupan dipilih'
+                    : 'Siap menyusun kebutuhan proyek'}
+                </strong>
+                <span>
+                  {linkedTimelineStep
+                    ? `Tahap aktif: ${service.timeline[safeStepIndex]?.title ?? linkedTimelineStep.title}`
+                    : rawActiveFrame.caption}
+                </span>
+              </div>
+            </div>
+
             {pricePath && (
               <Link className={styles.briefPriceLink} href={pricePath}>
                 Lihat ruang lingkup harga
               </Link>
             )}
-          </div>
-          <div className={styles.briefPanel}>
-            <h3>Pilih kebutuhan Anda</h3>
-            <div className={styles.briefChips} role="group" aria-label={`Kebutuhan proyek ${service.name}`}>
-              {briefOptions.map((option, index) => (
-                <button
-                  type="button"
-                  aria-pressed={briefSelections[index]}
-                  className={`${styles.briefChipBtn}${briefSelections[index] ? ` ${styles.briefChipBtnSelected}` : ''}`}
-                  onClick={() => toggleBriefIndex(index)}
-                  key={option}
-                >
-                  <span aria-hidden="true">{briefSelections[index] ? '✓' : '+'}</span>
-                  <span>{option}</span>
-                </button>
-              ))}
+          </motion.div>
+
+          <motion.div
+            className={styles.briefPanel}
+            style={briefPanelStyle}
+            onPointerMove={handleBriefPointerMove}
+            initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: reduceMotion ? 0 : 0.6, delay: reduceMotion ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className={styles.briefPanelSpotlight} aria-hidden="true" />
+
+            <div className={styles.briefPanelContent}>
+              <div className={styles.briefPanelHeader}>
+                <div>
+                  <span className={styles.briefPanelKicker}>Lembar Brief Produksi</span>
+                  <h3>Pilih kebutuhan Anda</h3>
+                </div>
+
+                {briefOptions.length > 0 && (
+                  <div className={styles.briefCountPill} aria-live="polite">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={selectedBriefCount}
+                        initial={reduceMotion ? false : { opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: 6 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                      >
+                        {selectedBriefCount}/{briefOptions.length} dipilih
+                      </motion.span>
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+
+              {briefOptions.length > 0 ? (
+                <div className={styles.briefScopeList} role="group" aria-label={`Kebutuhan proyek ${service.name}`}>
+                  {briefOptions.map((option, index) => {
+                    const isSelected = Boolean(briefSelections[index])
+                    return (
+                      <motion.button
+                        key={option}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={`${styles.briefScopeBtn}${isSelected ? ` ${styles.briefScopeBtnSelected}` : ''}`}
+                        onClick={() => toggleBriefIndex(index)}
+                        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          duration: reduceMotion ? 0 : 0.35,
+                          delay: reduceMotion ? 0 : 0.1 + index * 0.05,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        whileTap={reduceMotion ? undefined : { scale: 0.985 }}
+                      >
+                        <span className={styles.briefScopeMain}>
+                          <span className={styles.briefScopeIndex}>0{index + 1}</span>
+                          <span className={styles.briefScopeLabel}>{option}</span>
+                        </span>
+
+                        <span className={styles.briefScopeState}>
+                          <motion.span
+                            key={isSelected ? 'selected' : 'idle'}
+                            className={styles.briefScopeStateIcon}
+                            initial={reduceMotion ? false : { scale: 0.72, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                            aria-hidden="true"
+                          >
+                            {isSelected ? '✓' : '+'}
+                          </motion.span>
+                          <span>{isSelected ? 'Masuk brief' : 'Pilih'}</span>
+                        </span>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className={styles.briefEmptyScopeNote}>
+                  Tuliskan kebutuhan produksi Anda di kolom catatan di bawah ini sebelum mengirim pesan.
+                </p>
+              )}
+
+              <div className={styles.briefNoteGroup}>
+                <label className={styles.briefNoteLabel} htmlFor={`brief-note-${service.slug}`}>
+                  Catatan jadwal atau jumlah kebutuhan (opsional)
+                </label>
+                <input
+                  id={`brief-note-${service.slug}`}
+                  type="text"
+                  maxLength={140}
+                  value={briefNote}
+                  onChange={event => setBriefNote(event.target.value)}
+                  placeholder="Contoh: 15 produk, rencana pemotretan bulan depan"
+                  className={styles.briefNoteInput}
+                />
+              </div>
+
+              <div className={styles.briefDispatchBox}>
+                <div className={styles.briefDispatchBar}>
+                  <span className={styles.briefDispatchTitle}>Draf pesan WhatsApp</span>
+                  <button type="button" className={styles.briefCopyBtn} onClick={handleCopyBrief}>
+                    {briefCopyStatus === 'copied'
+                      ? '✓ Tersalin'
+                      : briefCopyStatus === 'error'
+                        ? 'Salin manual'
+                        : 'Salin draf'}
+                  </button>
+                </div>
+
+                <div className={styles.briefPreviewViewport} aria-live="polite">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.p
+                      key={briefMessage}
+                      className={styles.briefPreviewMessage}
+                      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                    >
+                      {briefMessage}
+                    </motion.p>
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              <a className={styles.briefSubmitBtn} href={briefUrl.toString()} target="_blank" rel="noreferrer">
+                Kirim brief via WhatsApp
+              </a>
             </div>
-            <p className={styles.briefPreviewMessage} aria-live="polite">
-              {briefMessage}
-            </p>
-            <a className={styles.briefSubmitBtn} href={briefUrl.toString()} target="_blank" rel="noreferrer">
-              Mulai diskusi
-            </a>
-          </div>
+          </motion.div>
         </div>
       </section>
     </>

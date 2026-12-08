@@ -9,12 +9,14 @@ type AdminShellClientProps = {
   initiallyAuthenticated: boolean
   initialContent: CmsContent | null
   initialAssets: StudioMediaAsset[]
+  initialAdminWriteWarning?: string | null
 }
 
 export default function AdminShellClient({
   initiallyAuthenticated,
   initialContent,
   initialAssets,
+  initialAdminWriteWarning = null,
 }: AdminShellClientProps) {
   const [authenticated, setAuthenticated] = useState(initiallyAuthenticated)
 
@@ -26,6 +28,7 @@ export default function AdminShellClient({
     <AdminWorkspace
       initialContent={initialContent}
       initialAssets={initialAssets}
+      initialAdminWriteWarning={initialAdminWriteWarning}
       onLoggedOut={() => setAuthenticated(false)}
     />
   )

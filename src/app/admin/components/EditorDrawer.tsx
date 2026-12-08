@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './AdminIcons'
+import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './AdminIcons'
 import { useDialogA11y } from './useDialogA11y'
 
 type EditorDrawerProps = {
@@ -13,6 +13,8 @@ type EditorDrawerProps = {
   onNext?: () => void
   hasPrev?: boolean
   hasNext?: boolean
+  onValidate?: () => boolean
+  validationMessage?: string | null
   children: ReactNode
 }
 
@@ -25,16 +27,44 @@ export default function EditorDrawer({
   onNext,
   hasPrev = false,
   hasNext = false,
+  onValidate,
+  validationMessage = null,
   children,
 }: EditorDrawerProps) {
   const drawerRef = useRef<HTMLElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
 
+  function focusFirstInvalid() {
+    window.requestAnimationFrame(() => {
+      const invalidField = drawerRef.current?.querySelector<HTMLElement>(
+        '[aria-invalid="true"]',
+      )
+      invalidField?.focus()
+    })
+  }
+
+  function handleAttemptClose() {
+    if (onValidate && !onValidate()) {
+      focusFirstInvalid()
+      return
+    }
+    onClose()
+  }
+
+  function handleNavigate(navigate?: () => void) {
+    if (!navigate) return
+    if (onValidate && !onValidate()) {
+      focusFirstInvalid()
+      return
+    }
+    navigate()
+  }
+
   useDialogA11y({
     isOpen,
     containerRef: drawerRef,
     initialFocusRef: closeBtnRef,
-    onClose,
+    onClose: handleAttemptClose,
   })
 
   if (!isOpen) return null
@@ -44,7 +74,7 @@ export default function EditorDrawer({
       className="np-adm-drawer-backdrop"
       role="presentation"
       onClick={event => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) handleAttemptClose()
       }}
     >
       <aside
@@ -68,7 +98,7 @@ export default function EditorDrawer({
                   disabled={!hasPrev}
                   aria-label="Item sebelumnya"
                   title="Item sebelumnya"
-                  onClick={onPrev}
+                  onClick={() => handleNavigate(onPrev)}
                 >
                   <ChevronLeftIcon />
                 </button>
@@ -78,7 +108,7 @@ export default function EditorDrawer({
                   disabled={!hasNext}
                   aria-label="Item berikutnya"
                   title="Item berikutnya"
-                  onClick={onNext}
+                  onClick={() => handleNavigate(onNext)}
                 >
                   <ChevronRightIcon />
                 </button>
@@ -88,7 +118,7 @@ export default function EditorDrawer({
               ref={closeBtnRef}
               type="button"
               className="np-admin-btn-secondary"
-              onClick={onClose}
+              onClick={handleAttemptClose}
             >
               <CloseIcon />
               <span>Selesai</span>
@@ -96,7 +126,15 @@ export default function EditorDrawer({
           </div>
         </div>
 
-        <div className="np-adm-drawer-body">{children}</div>
+        <div className="np-adm-drawer-body">
+          {validationMessage && (
+            <div className="np-admin-alert" role="alert">
+              <AlertIcon />
+              <span>{validationMessage}</span>
+            </div>
+          )}
+          {children}
+        </div>
       </aside>
     </div>
   )

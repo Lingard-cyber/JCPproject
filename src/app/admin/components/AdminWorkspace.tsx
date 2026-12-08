@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { CmsContent, StudioMediaAsset } from '../../../lib/cms-types'
+import {
+  areCmsContentsEqual,
+  normalizeCmsContentForSave,
+  validateCmsContentPayload,
+  type AdminSectionId,
+} from '../../../lib/cms-validation'
 import { HomeEditor, ContactEditor } from './editors/HomeAndContactEditors'
 import { WorksEditor, SocialEditor } from './editors/WorksAndSocialEditors'
 import { ServicesEditor, PricingEditor, SamplesEditor } from './editors/CatalogEditors'
@@ -21,10 +27,8 @@ import MediaPickerModal from './MediaPickerModal'
 import ConfirmDialog from './ConfirmDialog'
 import { useDialogA11y } from './useDialogA11y'
 
-type SectionId = 'home' | 'works' | 'services' | 'pricing' | 'samples' | 'social' | 'contact'
-
 type NavItem = {
-  id: SectionId
+  id: AdminSectionId
   num: string
   label: string
   group: 'HALAMAN UTAMA' | 'KATALOG PRODUKSI' | 'MEDIA & KONTAK'
@@ -45,7 +49,12 @@ const NAV_GROUPS: NavItem['group'][] = ['HALAMAN UTAMA', 'KATALOG PRODUKSI', 'ME
 type AdminWorkspaceProps = {
   initialContent: CmsContent | null
   initialAssets: StudioMediaAsset[]
+  initialAdminWriteWarning?: string | null
   onLoggedOut: () => void
+}
+
+function cloneCmsContent(value: CmsContent): CmsContent {
+  return JSON.parse(JSON.stringify(value)) as CmsContent
 }
 
 function formatSavedTime(iso: string | null): string {
@@ -63,19 +72,24 @@ function formatSavedTime(iso: string | null): string {
 export default function AdminWorkspace({
   initialContent,
   initialAssets,
+  initialAdminWriteWarning = null,
   onLoggedOut,
 }: AdminWorkspaceProps) {
-  const [activeSection, setActiveSection] = useState<SectionId>('home')
-  const [content, setContent] = useState<CmsContent | null>(initialContent)
-  const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
-    initialContent ? JSON.stringify(initialContent) : '',
+  const [activeSection, setActiveSection] = useState<AdminSectionId>('home')
+  const [content, setContent] = useState<CmsContent | null>(() =>
+    initialContent ? cloneCmsContent(initialContent) : null,
+  )
+  const [savedContent, setSavedContent] = useState<CmsContent | null>(() =>
+    initialContent ? cloneCmsContent(initialContent) : null,
   )
   const [assets, setAssets] = useState<StudioMediaAsset[]>(initialAssets)
+  const [adminWriteWarning, setAdminWriteWarning] = useState<string | null>(initialAdminWriteWarning)
   const [loadState, setLoadState] = useState<'ready' | 'loading' | 'error'>(
     initialContent ? 'ready' : 'loading',
   )
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [showValidation, setShowValidation] = useState(false)
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -121,6 +135,7 @@ export default function AdminWorkspace({
       const payload = (await response.json()) as {
         content?: CmsContent
         assets?: StudioMediaAsset[]
+        adminWriteWarning?: string | null
         error?: string
       }
       if (!response.ok || !payload.content) {
@@ -128,9 +143,12 @@ export default function AdminWorkspace({
         setLoadState('error')
         return
       }
-      setContent(payload.content)
-      setSavedSnapshot(JSON.stringify(payload.content))
+      setContent(cloneCmsContent(payload.content))
+      setSavedContent(cloneCmsContent(payload.content))
       setAssets(payload.assets ?? [])
+      setAdminWriteWarning(payload.adminWriteWarning ?? null)
+      setShowValidation(false)
+      setFeedback(null)
       setLoadState('ready')
     } catch {
       setLoadError('Tidak dapat menghubungi server CMS. Periksa koneksi lalu coba lagi.')
@@ -152,7 +170,7 @@ export default function AdminWorkspace({
     onClose: () => setMobileMenuOpen(false),
   })
 
-  const isDirty = content !== null && JSON.stringify(content) !== savedSnapshot
+  const isDirty = content !== null && !areCmsContentsEqual(content, savedContent)
   const currentNav = NAV_ITEMS.find(item => item.id === activeSection) ?? NAV_ITEMS[0]
 
   useEffect(() => {
@@ -167,6 +185,21 @@ export default function AdminWorkspace({
 
   const handleSave = useCallback(async () => {
     if (!content) return
+    const normalized = normalizeCmsContentForSave(content)
+    const validationIssues = validateCmsContentPayload(normalized)
+    if (validationIssues.length > 0) {
+      setShowValidation(true)
+      setActiveSection(validationIssues[0].section)
+      setFeedback({
+        kind: 'error',
+        message:
+          validationIssues.length === 1
+            ? validationIssues[0].message
+            : `Ada ${validationIssues.length} field wajib yang belum valid: ${validationIssues[0].message}`,
+      })
+      return
+    }
+
     setSaving(true)
     setFeedback(null)
 
@@ -174,7 +207,7 @@ export default function AdminWorkspace({
       const response = await fetch('/api/admin/content', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content: normalized }),
       })
       if (response.status === 401) {
         onLoggedOut()
@@ -192,8 +225,10 @@ export default function AdminWorkspace({
         })
         return
       }
-      setContent(payload.content)
-      setSavedSnapshot(JSON.stringify(payload.content))
+      setContent(cloneCmsContent(payload.content))
+      setSavedContent(cloneCmsContent(payload.content))
+      setShowValidation(false)
+      setAdminWriteWarning(null)
       setFeedback({
         kind: 'success',
         message: `Perubahan berhasil disimpan (${formatSavedTime(payload.content.updatedAt)}).`,
@@ -221,7 +256,7 @@ export default function AdminWorkspace({
     return () => window.removeEventListener('keydown', handleShortcut)
   }, [handleSave, isDirty, loadState, saving])
 
-  function getItemCount(id: SectionId): string | null {
+  function getItemCount(id: AdminSectionId): string | null {
     if (!content) return null
     switch (id) {
       case 'works':
@@ -237,6 +272,56 @@ export default function AdminWorkspace({
       default:
         return null
     }
+  }
+
+  function requestDeleteConfirmation(
+    label: string,
+    onConfirm: () => void,
+    confirmLabel = 'Hapus Item',
+  ) {
+    setConfirmState({
+      isOpen: true,
+      title: 'Konfirmasi Hapus',
+      message: label,
+      confirmLabel,
+      onConfirm: () => {
+        onConfirm()
+        setConfirmState(prev => ({ ...prev, isOpen: false }))
+      },
+    })
+  }
+
+  function handleDiscardChanges() {
+    if (!savedContent || !isDirty) return
+    setConfirmState({
+      isOpen: true,
+      title: 'Batalkan Perubahan?',
+      message: 'Semua suntingan yang belum disimpan akan dikembalikan ke versi tersimpan terakhir.',
+      confirmLabel: 'Batalkan Suntingan',
+      onConfirm: () => {
+        setContent(cloneCmsContent(savedContent))
+        setShowValidation(false)
+        setFeedback(null)
+        setConfirmState(prev => ({ ...prev, isOpen: false }))
+      },
+    })
+  }
+
+  function handleReloadClick() {
+    if (isDirty) {
+      setConfirmState({
+        isOpen: true,
+        title: 'Muat Ulang Data Server?',
+        message: 'Masih ada perubahan yang belum disimpan. Jika memuat ulang sekarang, suntingan lokal akan diganti dengan data terbaru dari server.',
+        confirmLabel: 'Muat Ulang',
+        onConfirm: () => {
+          setConfirmState(prev => ({ ...prev, isOpen: false }))
+          void loadContent()
+        },
+      })
+      return
+    }
+    void loadContent()
   }
 
   async function performLogout() {
@@ -270,7 +355,7 @@ export default function AdminWorkspace({
     })
   }
 
-  function renderNavContent(onSelectSection: (id: SectionId) => void, isRailCollapsed: boolean) {
+  function renderNavContent(onSelectSection: (id: AdminSectionId) => void, isRailCollapsed: boolean) {
     return (
       <div className="np-admin-nav-groups">
         {NAV_GROUPS.map(group => (
@@ -410,11 +495,22 @@ export default function AdminWorkspace({
               </div>
 
               <div className="np-admin-topbar-buttons">
+                {isDirty && savedContent && (
+                  <button
+                    type="button"
+                    className="np-admin-btn-ghost"
+                    disabled={saving || loadState === 'loading'}
+                    onClick={handleDiscardChanges}
+                  >
+                    <span>Batalkan</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className="np-admin-btn-ghost"
                   disabled={saving || loadState === 'loading'}
-                  onClick={() => void loadContent()}
+                  onClick={handleReloadClick}
                 >
                   <RefreshIcon />
                   <span>Muat Ulang</span>
@@ -433,6 +529,13 @@ export default function AdminWorkspace({
           </header>
 
           <main id="main" tabIndex={-1} className="np-admin-content">
+            {adminWriteWarning && (
+              <div className="np-admin-alert is-warning" role="alert">
+                <AlertIcon />
+                <span>{adminWriteWarning}</span>
+              </div>
+            )}
+
             {feedback && (
               <div
                 className={`np-admin-alert${feedback.kind === 'success' ? ' is-success' : ''}`}
@@ -471,24 +574,21 @@ export default function AdminWorkspace({
 
             {loadState === 'ready' && content && (
               <>
-                {activeSection === 'home' && <HomeEditor content={content} onChange={setContent} />}
+                {activeSection === 'home' && (
+                  <HomeEditor
+                    content={content}
+                    onChange={setContent}
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
+                  />
+                )}
                 {activeSection === 'works' && (
                   <WorksEditor
                     content={content}
                     onChange={setContent}
                     onPickMedia={openMediaPicker}
-                    onRequestDelete={(label, onConfirm) =>
-                      setConfirmState({
-                        isOpen: true,
-                        title: 'Konfirmasi Hapus',
-                        message: label,
-                        confirmLabel: 'Hapus Item',
-                        onConfirm: () => {
-                          onConfirm()
-                          setConfirmState(prev => ({ ...prev, isOpen: false }))
-                        },
-                      })
-                    }
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
                   />
                 )}
                 {activeSection === 'services' && (
@@ -496,18 +596,8 @@ export default function AdminWorkspace({
                     content={content}
                     onChange={setContent}
                     onPickMedia={openMediaPicker}
-                    onRequestDelete={(label, onConfirm) =>
-                      setConfirmState({
-                        isOpen: true,
-                        title: 'Konfirmasi Hapus',
-                        message: label,
-                        confirmLabel: 'Hapus Layanan',
-                        onConfirm: () => {
-                          onConfirm()
-                          setConfirmState(prev => ({ ...prev, isOpen: false }))
-                        },
-                      })
-                    }
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
                   />
                 )}
                 {activeSection === 'pricing' && (
@@ -515,18 +605,8 @@ export default function AdminWorkspace({
                     content={content}
                     onChange={setContent}
                     onPickMedia={openMediaPicker}
-                    onRequestDelete={(label, onConfirm) =>
-                      setConfirmState({
-                        isOpen: true,
-                        title: 'Konfirmasi Hapus',
-                        message: label,
-                        confirmLabel: 'Hapus Kategori',
-                        onConfirm: () => {
-                          onConfirm()
-                          setConfirmState(prev => ({ ...prev, isOpen: false }))
-                        },
-                      })
-                    }
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
                   />
                 )}
                 {activeSection === 'samples' && (
@@ -534,18 +614,8 @@ export default function AdminWorkspace({
                     content={content}
                     onChange={setContent}
                     onPickMedia={openMediaPicker}
-                    onRequestDelete={(label, onConfirm) =>
-                      setConfirmState({
-                        isOpen: true,
-                        title: 'Konfirmasi Hapus',
-                        message: label,
-                        confirmLabel: 'Hapus Kategori',
-                        onConfirm: () => {
-                          onConfirm()
-                          setConfirmState(prev => ({ ...prev, isOpen: false }))
-                        },
-                      })
-                    }
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
                   />
                 )}
                 {activeSection === 'social' && (
@@ -553,21 +623,17 @@ export default function AdminWorkspace({
                     content={content}
                     onChange={setContent}
                     onPickMedia={openMediaPicker}
-                    onRequestDelete={(label, onConfirm) =>
-                      setConfirmState({
-                        isOpen: true,
-                        title: 'Konfirmasi Hapus',
-                        message: label,
-                        confirmLabel: 'Hapus Postingan',
-                        onConfirm: () => {
-                          onConfirm()
-                          setConfirmState(prev => ({ ...prev, isOpen: false }))
-                        },
-                      })
-                    }
+                    onRequestDelete={requestDeleteConfirmation}
+                    showValidation={showValidation}
                   />
                 )}
-                {activeSection === 'contact' && <ContactEditor content={content} onChange={setContent} />}
+                {activeSection === 'contact' && (
+                  <ContactEditor
+                    content={content}
+                    onChange={setContent}
+                    showValidation={showValidation}
+                  />
+                )}
               </>
             )}
           </main>

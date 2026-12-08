@@ -1,6 +1,6 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
-let openModalCount = 0
+const dialogStack: symbol[] = []
 let previousBodyOverflow = ''
 
 const FOCUSABLE_SELECTOR = [
@@ -27,19 +27,24 @@ export function useDialogA11y({
   restoreFocusRef,
   onClose,
 }: UseDialogA11yOptions) {
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
     if (!isOpen) return
 
+    const dialogId = Symbol('dialog')
     const priorFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
 
-    if (openModalCount === 0) {
+    if (dialogStack.length === 0) {
       previousBodyOverflow = document.body.style.overflow
       document.body.style.overflow = 'hidden'
     }
-    openModalCount += 1
+    dialogStack.push(dialogId)
 
     const frame = window.requestAnimationFrame(() => {
+      if (dialogStack[dialogStack.length - 1] !== dialogId) return
       if (initialFocusRef?.current) {
         initialFocusRef.current.focus()
         return
@@ -51,9 +56,11 @@ export function useDialogA11y({
     })
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (dialogStack[dialogStack.length - 1] !== dialogId) return
+
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -91,8 +98,11 @@ export function useDialogA11y({
       window.cancelAnimationFrame(frame)
       window.removeEventListener('keydown', handleKeyDown)
 
-      openModalCount = Math.max(0, openModalCount - 1)
-      if (openModalCount === 0) {
+      const stackIdx = dialogStack.lastIndexOf(dialogId)
+      if (stackIdx !== -1) {
+        dialogStack.splice(stackIdx, 1)
+      }
+      if (dialogStack.length === 0) {
         document.body.style.overflow = previousBodyOverflow
       }
 
@@ -101,5 +111,5 @@ export function useDialogA11y({
         targetToRestore.focus()
       }
     }
-  }, [isOpen, containerRef, initialFocusRef, restoreFocusRef, onClose])
+  }, [isOpen, containerRef, initialFocusRef, restoreFocusRef])
 }

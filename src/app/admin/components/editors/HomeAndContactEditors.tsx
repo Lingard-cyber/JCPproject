@@ -5,9 +5,17 @@ import type { CmsContent } from '../../../../lib/cms-types'
 import AdminTabs, { type AdminTabOption } from '../AdminTabs'
 import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, PlusIcon, TrashIcon } from '../AdminIcons'
 
-type EditorProps = {
+type HomeEditorProps = {
   content: CmsContent
   onChange: (next: CmsContent) => void
+  onRequestDelete: (label: string, onConfirm: () => void, confirmLabel?: string) => void
+  showValidation?: boolean
+}
+
+type ContactEditorProps = {
+  content: CmsContent
+  onChange: (next: CmsContent) => void
+  showValidation?: boolean
 }
 
 type HomeTab = 'hero' | 'about' | 'cta'
@@ -18,9 +26,36 @@ const HOME_TABS: AdminTabOption<HomeTab>[] = [
   { id: 'cta', label: 'Ajakan Kolaborasi' },
 ]
 
-export function HomeEditor({ content, onChange }: EditorProps) {
+function isBlank(value: string): boolean {
+  return value.trim().length === 0
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value.trim())
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+export function HomeEditor({
+  content,
+  onChange,
+  onRequestDelete,
+  showValidation = false,
+}: HomeEditorProps) {
   const [activeTab, setActiveTab] = useState<HomeTab>('hero')
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
   const { hero, about, ctaBand } = content
+
+  function markTouched(field: string) {
+    setTouched(prev => (prev[field] ? prev : { ...prev, [field]: true }))
+  }
+
+  function showErr(field: string, invalid: boolean): boolean {
+    return invalid && (showValidation || Boolean(touched[field]))
+  }
 
   function updateHero(patch: Partial<CmsContent['hero']>) {
     onChange({ ...content, hero: { ...hero, ...patch } })
@@ -51,6 +86,9 @@ export function HomeEditor({ content, onChange }: EditorProps) {
     next.splice(target, 0, moved)
     updateAbout({ principles: next })
   }
+
+  const heroTitleEmpty = isBlank(hero.titleLead) && isBlank(hero.titleAccent) && isBlank(hero.titleTail)
+  const ctaHeadingEmpty = isBlank(ctaBand.headingPrefix) && isBlank(ctaBand.headingEmphasis)
 
   return (
     <section className="np-admin-panel" aria-labelledby="home-editor-heading">
@@ -92,13 +130,18 @@ export function HomeEditor({ content, onChange }: EditorProps) {
           </div>
 
           <div className="np-admin-field">
-            <label htmlFor="hero-eyebrow">Label atas hero (eyebrow)</label>
+            <label htmlFor="hero-eyebrow">Label atas hero (eyebrow) *</label>
             <input
               id="hero-eyebrow"
               className="np-admin-input"
               value={hero.eyebrow}
+              aria-invalid={showErr('hero-eyebrow', isBlank(hero.eyebrow))}
               onChange={event => updateHero({ eyebrow: event.target.value })}
+              onBlur={() => markTouched('hero-eyebrow')}
             />
+            {showErr('hero-eyebrow', isBlank(hero.eyebrow)) && (
+              <p className="np-admin-field-error">Label atas hero (eyebrow) wajib diisi.</p>
+            )}
           </div>
 
           <div className="np-admin-grid-3">
@@ -108,7 +151,9 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 id="hero-title-lead"
                 className="np-admin-input"
                 value={hero.titleLead}
+                aria-invalid={showErr('hero-title', heroTitleEmpty)}
                 onChange={event => updateHero({ titleLead: event.target.value })}
+                onBlur={() => markTouched('hero-title')}
               />
             </div>
             <div className="np-admin-field">
@@ -117,7 +162,9 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 id="hero-title-accent"
                 className="np-admin-input"
                 value={hero.titleAccent}
+                aria-invalid={showErr('hero-title', heroTitleEmpty)}
                 onChange={event => updateHero({ titleAccent: event.target.value })}
+                onBlur={() => markTouched('hero-title')}
               />
             </div>
             <div className="np-admin-field">
@@ -126,39 +173,59 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 id="hero-title-tail"
                 className="np-admin-input"
                 value={hero.titleTail}
+                aria-invalid={showErr('hero-title', heroTitleEmpty)}
                 onChange={event => updateHero({ titleTail: event.target.value })}
+                onBlur={() => markTouched('hero-title')}
               />
             </div>
           </div>
+          {showErr('hero-title', heroTitleEmpty) && (
+            <p className="np-admin-field-error">Minimal salah satu bagian judul utama hero wajib diisi.</p>
+          )}
 
           <div className="np-admin-field">
-            <label htmlFor="hero-desc">Deskripsi utama hero</label>
+            <label htmlFor="hero-desc">Deskripsi utama hero *</label>
             <textarea
               id="hero-desc"
               className="np-admin-textarea"
               value={hero.description}
+              aria-invalid={showErr('hero-desc', isBlank(hero.description))}
               onChange={event => updateHero({ description: event.target.value })}
+              onBlur={() => markTouched('hero-desc')}
             />
+            {showErr('hero-desc', isBlank(hero.description)) && (
+              <p className="np-admin-field-error">Deskripsi utama hero wajib diisi.</p>
+            )}
           </div>
 
           <div className="np-admin-grid-2">
             <div className="np-admin-field">
-              <label htmlFor="hero-cta-1">Tombol utama</label>
+              <label htmlFor="hero-cta-1">Tombol utama *</label>
               <input
                 id="hero-cta-1"
                 className="np-admin-input"
                 value={hero.primaryCtaLabel}
+                aria-invalid={showErr('hero-cta-1', isBlank(hero.primaryCtaLabel))}
                 onChange={event => updateHero({ primaryCtaLabel: event.target.value })}
+                onBlur={() => markTouched('hero-cta-1')}
               />
+              {showErr('hero-cta-1', isBlank(hero.primaryCtaLabel)) && (
+                <p className="np-admin-field-error">Label tombol utama wajib diisi.</p>
+              )}
             </div>
             <div className="np-admin-field">
-              <label htmlFor="hero-cta-2">Tombol WhatsApp</label>
+              <label htmlFor="hero-cta-2">Tombol WhatsApp *</label>
               <input
                 id="hero-cta-2"
                 className="np-admin-input"
                 value={hero.secondaryCtaLabel}
+                aria-invalid={showErr('hero-cta-2', isBlank(hero.secondaryCtaLabel))}
                 onChange={event => updateHero({ secondaryCtaLabel: event.target.value })}
+                onBlur={() => markTouched('hero-cta-2')}
               />
+              {showErr('hero-cta-2', isBlank(hero.secondaryCtaLabel)) && (
+                <p className="np-admin-field-error">Label tombol WhatsApp wajib diisi.</p>
+              )}
             </div>
           </div>
 
@@ -194,58 +261,73 @@ export function HomeEditor({ content, onChange }: EditorProps) {
               </div>
             ) : (
               <ol className="np-adm-inline-list" aria-label="Daftar item pita teks berjalan">
-                {hero.marqueeItems.map((item, index) => (
-                  <li key={`marquee-${index}`} className="np-adm-inline-row">
-                    <span className="np-adm-row-num" aria-hidden="true">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className="np-adm-inline-input">
-                      <label htmlFor={`marquee-item-${index}`} className="sr-only">
-                        Item marquee {index + 1}
-                      </label>
-                      <input
-                        id={`marquee-item-${index}`}
-                        className="np-admin-input"
-                        value={item}
-                        onChange={event => {
-                          const next = [...hero.marqueeItems]
-                          next[index] = event.target.value
-                          updateHero({ marqueeItems: next })
-                        }}
-                      />
-                    </div>
-                    <div className="np-adm-action-group">
-                      <button
-                        type="button"
-                        className="np-adm-table-btn"
-                        disabled={index === 0}
-                        aria-label={`Naikkan item pita ${index + 1}`}
-                        onClick={() => moveMarqueeItem(index, -1)}
-                      >
-                        <ArrowUpIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="np-adm-table-btn"
-                        disabled={index === hero.marqueeItems.length - 1}
-                        aria-label={`Turunkan item pita ${index + 1}`}
-                        onClick={() => moveMarqueeItem(index, 1)}
-                      >
-                        <ArrowDownIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="np-adm-table-btn is-danger"
-                        aria-label={`Hapus item marquee ${index + 1}`}
-                        onClick={() =>
-                          updateHero({ marqueeItems: hero.marqueeItems.filter((_, idx) => idx !== index) })
-                        }
-                      >
-                        <TrashIcon />
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                {hero.marqueeItems.map((item, index) => {
+                  const itemInvalid = showErr(`marquee-${index}`, isBlank(item))
+                  return (
+                    <li key={`marquee-${index}`} className="np-adm-inline-row">
+                      <span className="np-adm-row-num" aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div className="np-adm-inline-input">
+                        <label htmlFor={`marquee-item-${index}`} className="sr-only">
+                          Item marquee {index + 1}
+                        </label>
+                        <input
+                          id={`marquee-item-${index}`}
+                          className="np-admin-input"
+                          value={item}
+                          aria-invalid={itemInvalid}
+                          onChange={event => {
+                            const next = [...hero.marqueeItems]
+                            next[index] = event.target.value
+                            updateHero({ marqueeItems: next })
+                          }}
+                          onBlur={() => markTouched(`marquee-${index}`)}
+                        />
+                        {itemInvalid && (
+                          <p className="np-admin-field-error">Item pita marquee #{index + 1} wajib diisi.</p>
+                        )}
+                      </div>
+                      <div className="np-adm-action-group">
+                        <button
+                          type="button"
+                          className="np-adm-table-btn"
+                          disabled={index === 0}
+                          aria-label={`Naikkan item pita ${index + 1}`}
+                          onClick={() => moveMarqueeItem(index, -1)}
+                        >
+                          <ArrowUpIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="np-adm-table-btn"
+                          disabled={index === hero.marqueeItems.length - 1}
+                          aria-label={`Turunkan item pita ${index + 1}`}
+                          onClick={() => moveMarqueeItem(index, 1)}
+                        >
+                          <ArrowDownIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="np-adm-table-btn is-danger"
+                          aria-label={`Hapus item marquee ${index + 1}`}
+                          onClick={() =>
+                            onRequestDelete(
+                              `Hapus item pita "${item.trim() || `#${index + 1}`}"?`,
+                              () =>
+                                updateHero({
+                                  marqueeItems: hero.marqueeItems.filter((_, idx) => idx !== index),
+                                }),
+                              'Hapus Item',
+                            )
+                          }
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </li>
+                  )
+                })}
               </ol>
             )}
           </div>
@@ -261,54 +343,79 @@ export function HomeEditor({ content, onChange }: EditorProps) {
         >
           <div className="np-admin-grid-2">
             <div className="np-admin-field">
-              <label htmlFor="about-eyebrow">Label bagian</label>
+              <label htmlFor="about-eyebrow">Label bagian *</label>
               <input
                 id="about-eyebrow"
                 className="np-admin-input"
                 value={about.eyebrow}
+                aria-invalid={showErr('about-eyebrow', isBlank(about.eyebrow))}
                 onChange={event => updateAbout({ eyebrow: event.target.value })}
+                onBlur={() => markTouched('about-eyebrow')}
               />
+              {showErr('about-eyebrow', isBlank(about.eyebrow)) && (
+                <p className="np-admin-field-error">Label bagian Tentang Kami wajib diisi.</p>
+              )}
             </div>
             <div className="np-admin-field">
-              <label htmlFor="about-link-label">Label tombol ajakan</label>
+              <label htmlFor="about-link-label">Label tombol ajakan *</label>
               <input
                 id="about-link-label"
                 className="np-admin-input"
                 value={about.linkLabel}
+                aria-invalid={showErr('about-link-label', isBlank(about.linkLabel))}
                 onChange={event => updateAbout({ linkLabel: event.target.value })}
+                onBlur={() => markTouched('about-link-label')}
               />
+              {showErr('about-link-label', isBlank(about.linkLabel)) && (
+                <p className="np-admin-field-error">Label tombol ajakan wajib diisi.</p>
+              )}
             </div>
           </div>
 
           <div className="np-admin-grid-2">
             <div className="np-admin-field">
-              <label htmlFor="about-line-1">Judul baris pertama</label>
+              <label htmlFor="about-line-1">Judul baris pertama *</label>
               <input
                 id="about-line-1"
                 className="np-admin-input"
                 value={about.titleLineOne}
+                aria-invalid={showErr('about-line-1', isBlank(about.titleLineOne))}
                 onChange={event => updateAbout({ titleLineOne: event.target.value })}
+                onBlur={() => markTouched('about-line-1')}
               />
+              {showErr('about-line-1', isBlank(about.titleLineOne)) && (
+                <p className="np-admin-field-error">Judul baris pertama wajib diisi.</p>
+              )}
             </div>
             <div className="np-admin-field">
-              <label htmlFor="about-line-2">Judul baris kedua</label>
+              <label htmlFor="about-line-2">Judul baris kedua *</label>
               <input
                 id="about-line-2"
                 className="np-admin-input"
                 value={about.titleLineTwo}
+                aria-invalid={showErr('about-line-2', isBlank(about.titleLineTwo))}
                 onChange={event => updateAbout({ titleLineTwo: event.target.value })}
+                onBlur={() => markTouched('about-line-2')}
               />
+              {showErr('about-line-2', isBlank(about.titleLineTwo)) && (
+                <p className="np-admin-field-error">Judul baris kedua wajib diisi.</p>
+              )}
             </div>
           </div>
 
           <div className="np-admin-field">
-            <label htmlFor="about-intro">Paragraf pengantar</label>
+            <label htmlFor="about-intro">Paragraf pengantar *</label>
             <textarea
               id="about-intro"
               className="np-admin-textarea"
               value={about.intro}
+              aria-invalid={showErr('about-intro', isBlank(about.intro))}
               onChange={event => updateAbout({ intro: event.target.value })}
+              onBlur={() => markTouched('about-intro')}
             />
+            {showErr('about-intro', isBlank(about.intro)) && (
+              <p className="np-admin-field-error">Paragraf pengantar wajib diisi.</p>
+            )}
           </div>
 
           <div className="np-adm-divider-block">
@@ -337,72 +444,91 @@ export function HomeEditor({ content, onChange }: EditorProps) {
             </div>
 
             <div className="np-adm-stack-cards">
-              {about.principles.map((principle, index) => (
-                <div key={`principle-${index}`} className="np-admin-subcard">
-                  <div className="np-admin-subcard-head">
-                    <span className="np-adm-chip">Prinsip {String(index + 1).padStart(2, '0')}</span>
-                    <div className="np-adm-action-group">
-                      <button
-                        type="button"
-                        className="np-adm-table-btn"
-                        disabled={index === 0}
-                        aria-label={`Naikkan prinsip ${index + 1}`}
-                        onClick={() => movePrinciple(index, -1)}
-                      >
-                        <ArrowUpIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="np-adm-table-btn"
-                        disabled={index === about.principles.length - 1}
-                        aria-label={`Turunkan prinsip ${index + 1}`}
-                        onClick={() => movePrinciple(index, 1)}
-                      >
-                        <ArrowDownIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="np-adm-table-btn is-danger"
-                        disabled={about.principles.length <= 1}
-                        aria-label={`Hapus prinsip ${index + 1}`}
-                        onClick={() =>
-                          updateAbout({
-                            principles: about.principles.filter((_, idx) => idx !== index),
-                          })
-                        }
-                      >
-                        <TrashIcon />
-                      </button>
+              {about.principles.map((principle, index) => {
+                const titleErr = showErr(`principle-title-${index}`, isBlank(principle.title))
+                const descErr = showErr(`principle-desc-${index}`, isBlank(principle.description))
+                return (
+                  <div key={`principle-${index}`} className="np-admin-subcard">
+                    <div className="np-admin-subcard-head">
+                      <span className="np-adm-chip">Prinsip {String(index + 1).padStart(2, '0')}</span>
+                      <div className="np-adm-action-group">
+                        <button
+                          type="button"
+                          className="np-adm-table-btn"
+                          disabled={index === 0}
+                          aria-label={`Naikkan prinsip ${index + 1}`}
+                          onClick={() => movePrinciple(index, -1)}
+                        >
+                          <ArrowUpIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="np-adm-table-btn"
+                          disabled={index === about.principles.length - 1}
+                          aria-label={`Turunkan prinsip ${index + 1}`}
+                          onClick={() => movePrinciple(index, 1)}
+                        >
+                          <ArrowDownIcon />
+                        </button>
+                        <button
+                          type="button"
+                          className="np-adm-table-btn is-danger"
+                          disabled={about.principles.length <= 1}
+                          aria-label={`Hapus prinsip ${index + 1}`}
+                          onClick={() =>
+                            onRequestDelete(
+                              `Hapus prinsip "${principle.title.trim() || `0${index + 1}`}"?`,
+                              () =>
+                                updateAbout({
+                                  principles: about.principles.filter((_, idx) => idx !== index),
+                                }),
+                              'Hapus Prinsip',
+                            )
+                          }
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="np-admin-field">
+                      <label htmlFor={`principle-title-${index}`}>Judul prinsip *</label>
+                      <input
+                        id={`principle-title-${index}`}
+                        className="np-admin-input"
+                        value={principle.title}
+                        aria-invalid={titleErr}
+                        onChange={event => {
+                          const next = [...about.principles]
+                          next[index] = { ...principle, title: event.target.value }
+                          updateAbout({ principles: next })
+                        }}
+                        onBlur={() => markTouched(`principle-title-${index}`)}
+                      />
+                      {titleErr && (
+                        <p className="np-admin-field-error">Judul prinsip 0{index + 1} wajib diisi.</p>
+                      )}
+                    </div>
+                    <div className="np-admin-field">
+                      <label htmlFor={`principle-desc-${index}`}>Penjelasan prinsip *</label>
+                      <textarea
+                        id={`principle-desc-${index}`}
+                        className="np-admin-textarea is-compact"
+                        value={principle.description}
+                        aria-invalid={descErr}
+                        onChange={event => {
+                          const next = [...about.principles]
+                          next[index] = { ...principle, description: event.target.value }
+                          updateAbout({ principles: next })
+                        }}
+                        onBlur={() => markTouched(`principle-desc-${index}`)}
+                      />
+                      {descErr && (
+                        <p className="np-admin-field-error">Penjelasan prinsip 0{index + 1} wajib diisi.</p>
+                      )}
                     </div>
                   </div>
-                  <div className="np-admin-field">
-                    <label htmlFor={`principle-title-${index}`}>Judul prinsip</label>
-                    <input
-                      id={`principle-title-${index}`}
-                      className="np-admin-input"
-                      value={principle.title}
-                      onChange={event => {
-                        const next = [...about.principles]
-                        next[index] = { ...principle, title: event.target.value }
-                        updateAbout({ principles: next })
-                      }}
-                    />
-                  </div>
-                  <div className="np-admin-field">
-                    <label htmlFor={`principle-desc-${index}`}>Penjelasan prinsip</label>
-                    <textarea
-                      id={`principle-desc-${index}`}
-                      className="np-admin-textarea is-compact"
-                      value={principle.description}
-                      onChange={event => {
-                        const next = [...about.principles]
-                        next[index] = { ...principle, description: event.target.value }
-                        updateAbout({ principles: next })
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>
@@ -431,22 +557,32 @@ export function HomeEditor({ content, onChange }: EditorProps) {
 
           <div className="np-admin-grid-2">
             <div className="np-admin-field">
-              <label htmlFor="cta-eyebrow">Label atas CTA</label>
+              <label htmlFor="cta-eyebrow">Label atas CTA *</label>
               <input
                 id="cta-eyebrow"
                 className="np-admin-input"
                 value={ctaBand.eyebrow}
+                aria-invalid={showErr('cta-eyebrow', isBlank(ctaBand.eyebrow))}
                 onChange={event => updateCta({ eyebrow: event.target.value })}
+                onBlur={() => markTouched('cta-eyebrow')}
               />
+              {showErr('cta-eyebrow', isBlank(ctaBand.eyebrow)) && (
+                <p className="np-admin-field-error">Label atas CTA wajib diisi.</p>
+              )}
             </div>
             <div className="np-admin-field">
-              <label htmlFor="cta-btn">Label tombol CTA</label>
+              <label htmlFor="cta-btn">Label tombol CTA *</label>
               <input
                 id="cta-btn"
                 className="np-admin-input"
                 value={ctaBand.buttonLabel}
+                aria-invalid={showErr('cta-btn', isBlank(ctaBand.buttonLabel))}
                 onChange={event => updateCta({ buttonLabel: event.target.value })}
+                onBlur={() => markTouched('cta-btn')}
               />
+              {showErr('cta-btn', isBlank(ctaBand.buttonLabel)) && (
+                <p className="np-admin-field-error">Label tombol CTA wajib diisi.</p>
+              )}
             </div>
           </div>
 
@@ -457,8 +593,13 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 id="cta-prefix"
                 className="np-admin-input"
                 value={ctaBand.headingPrefix}
+                aria-invalid={showErr('cta-heading', ctaHeadingEmpty)}
                 onChange={event => updateCta({ headingPrefix: event.target.value })}
+                onBlur={() => markTouched('cta-heading')}
               />
+              <span className="np-admin-field-hint">
+                Akhiri dengan spasi bila langsung disambung kata penekanan di sebelahnya.
+              </span>
             </div>
             <div className="np-admin-field">
               <label htmlFor="cta-emphasis">Kata penekanan</label>
@@ -466,19 +607,29 @@ export function HomeEditor({ content, onChange }: EditorProps) {
                 id="cta-emphasis"
                 className="np-admin-input"
                 value={ctaBand.headingEmphasis}
+                aria-invalid={showErr('cta-heading', ctaHeadingEmpty)}
                 onChange={event => updateCta({ headingEmphasis: event.target.value })}
+                onBlur={() => markTouched('cta-heading')}
               />
             </div>
           </div>
+          {showErr('cta-heading', ctaHeadingEmpty) && (
+            <p className="np-admin-field-error">Judul awal atau kata penekanan CTA wajib diisi.</p>
+          )}
 
           <div className="np-admin-field">
-            <label htmlFor="cta-desc">Deskripsi CTA</label>
+            <label htmlFor="cta-desc">Deskripsi CTA *</label>
             <textarea
               id="cta-desc"
               className="np-admin-textarea"
               value={ctaBand.description}
+              aria-invalid={showErr('cta-desc', isBlank(ctaBand.description))}
               onChange={event => updateCta({ description: event.target.value })}
+              onBlur={() => markTouched('cta-desc')}
             />
+            {showErr('cta-desc', isBlank(ctaBand.description)) && (
+              <p className="np-admin-field-error">Deskripsi CTA wajib diisi.</p>
+            )}
           </div>
         </div>
       )}
@@ -486,8 +637,17 @@ export function HomeEditor({ content, onChange }: EditorProps) {
   )
 }
 
-export function ContactEditor({ content, onChange }: EditorProps) {
+export function ContactEditor({ content, onChange, showValidation = false }: ContactEditorProps) {
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
   const { contact } = content
+
+  function markTouched(field: string) {
+    setTouched(prev => (prev[field] ? prev : { ...prev, [field]: true }))
+  }
+
+  function showErr(field: string, invalid: boolean): boolean {
+    return invalid && (showValidation || Boolean(touched[field]))
+  }
 
   function updateContact(patch: Partial<CmsContent['contact']>) {
     onChange({ ...content, contact: { ...contact, ...patch } })
@@ -495,6 +655,8 @@ export function ContactEditor({ content, onChange }: EditorProps) {
 
   const sanitizedNumber = contact.whatsappNumber.replace(/[^\d]/g, '')
   const previewWaHref = sanitizedNumber ? `https://wa.me/${sanitizedNumber}` : ''
+  const waInvalid = sanitizedNumber.length < 8
+  const igUrlInvalid = isBlank(contact.instagramUrl) || !isValidHttpUrl(contact.instagramUrl)
 
   return (
     <section className="np-admin-panel" aria-labelledby="contact-settings-heading">
@@ -515,7 +677,7 @@ export function ContactEditor({ content, onChange }: EditorProps) {
                 <span>Uji WhatsApp</span>
               </a>
             )}
-            {contact.instagramUrl && (
+            {contact.instagramUrl && isValidHttpUrl(contact.instagramUrl) && (
               <a href={contact.instagramUrl} target="_blank" rel="noreferrer" className="np-admin-btn-secondary">
                 <ExternalLinkIcon />
                 <span>Buka Instagram</span>
@@ -526,39 +688,59 @@ export function ContactEditor({ content, onChange }: EditorProps) {
 
         <div className="np-admin-grid-2">
           <div className="np-admin-field">
-            <label htmlFor="contact-wa">Nomor WhatsApp (kode negara tanpa +)</label>
+            <label htmlFor="contact-wa">Nomor WhatsApp (kode negara tanpa +) *</label>
             <input
               id="contact-wa"
               className="np-admin-input"
               value={contact.whatsappNumber}
               placeholder="6285600604388"
+              aria-invalid={showErr('contact-wa', waInvalid)}
               onChange={event => updateContact({ whatsappNumber: event.target.value })}
+              onBlur={() => markTouched('contact-wa')}
             />
-            <span className="np-admin-field-hint">
-              Format aktif: {previewWaHref || 'Isi nomor WhatsApp untuk mengaktifkan tautan.'}
-            </span>
+            {showErr('contact-wa', waInvalid) ? (
+              <p className="np-admin-field-error">
+                Nomor WhatsApp wajib diisi minimal 8 digit angka (misal: 6285600604388).
+              </p>
+            ) : (
+              <span className="np-admin-field-hint">
+                Format aktif: {previewWaHref || 'Isi nomor WhatsApp untuk mengaktifkan tautan.'}
+              </span>
+            )}
           </div>
 
           <div className="np-admin-field">
-            <label htmlFor="contact-ig-handle">Handle Instagram</label>
+            <label htmlFor="contact-ig-handle">Handle Instagram *</label>
             <input
               id="contact-ig-handle"
               className="np-admin-input"
               value={contact.instagramHandle}
+              aria-invalid={showErr('contact-ig-handle', isBlank(contact.instagramHandle))}
               onChange={event => updateContact({ instagramHandle: event.target.value })}
+              onBlur={() => markTouched('contact-ig-handle')}
             />
+            {showErr('contact-ig-handle', isBlank(contact.instagramHandle)) && (
+              <p className="np-admin-field-error">Handle Instagram wajib diisi.</p>
+            )}
           </div>
         </div>
 
         <div className="np-admin-field">
-          <label htmlFor="contact-ig-url">URL Profil Instagram</label>
+          <label htmlFor="contact-ig-url">URL Profil Instagram *</label>
           <input
             id="contact-ig-url"
             type="url"
             className="np-admin-input"
             value={contact.instagramUrl}
+            aria-invalid={showErr('contact-ig-url', igUrlInvalid)}
             onChange={event => updateContact({ instagramUrl: event.target.value })}
+            onBlur={() => markTouched('contact-ig-url')}
           />
+          {showErr('contact-ig-url', igUrlInvalid) && (
+            <p className="np-admin-field-error">
+              URL Profil Instagram wajib diisi dengan format http:// atau https:// yang valid.
+            </p>
+          )}
         </div>
       </div>
 
@@ -569,23 +751,33 @@ export function ContactEditor({ content, onChange }: EditorProps) {
 
         <div className="np-admin-grid-2">
           <div className="np-admin-field">
-            <label htmlFor="contact-location">Lokasi studio di footer</label>
+            <label htmlFor="contact-location">Lokasi studio di footer *</label>
             <input
               id="contact-location"
               className="np-admin-input"
               value={contact.locationLabel}
+              aria-invalid={showErr('contact-location', isBlank(contact.locationLabel))}
               onChange={event => updateContact({ locationLabel: event.target.value })}
+              onBlur={() => markTouched('contact-location')}
             />
+            {showErr('contact-location', isBlank(contact.locationLabel)) && (
+              <p className="np-admin-field-error">Lokasi studio di footer wajib diisi.</p>
+            )}
           </div>
 
           <div className="np-admin-field">
-            <label htmlFor="contact-copyright">Teks hak cipta footer</label>
+            <label htmlFor="contact-copyright">Teks hak cipta footer *</label>
             <input
               id="contact-copyright"
               className="np-admin-input"
               value={contact.copyrightText}
+              aria-invalid={showErr('contact-copyright', isBlank(contact.copyrightText))}
               onChange={event => updateContact({ copyrightText: event.target.value })}
+              onBlur={() => markTouched('contact-copyright')}
             />
+            {showErr('contact-copyright', isBlank(contact.copyrightText)) && (
+              <p className="np-admin-field-error">Teks hak cipta footer wajib diisi.</p>
+            )}
           </div>
         </div>
       </div>

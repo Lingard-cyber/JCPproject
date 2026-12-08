@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { isAdminAuthenticated } from '../../lib/admin-auth'
-import { listPublicMediaAssets, readCmsContent } from '../../lib/cms-store'
+import { listPublicMediaAssetsWithStatus, readCmsContent } from '../../lib/cms-store'
 import AdminShellClient from './components/AdminShellClient'
 import './admin.css'
 
@@ -15,17 +15,26 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const authenticated = await isAdminAuthenticated()
   let initialContent = null
-  let initialAssets: Awaited<ReturnType<typeof listPublicMediaAssets>> = []
+  let initialAssets: Awaited<ReturnType<typeof listPublicMediaAssetsWithStatus>>['assets'] = []
+  let initialAdminWriteWarning: string | null = null
 
   if (authenticated) {
     try {
-      ;[initialContent, initialAssets] = await Promise.all([
+      const [loadedContent, mediaResult] = await Promise.all([
         readCmsContent({ strict: true }),
-        listPublicMediaAssets(),
+        listPublicMediaAssetsWithStatus(),
       ])
+      initialContent = loadedContent
+      initialAssets = mediaResult.assets
+      initialAdminWriteWarning = mediaResult.adminWriteWarning
     } catch {
       initialContent = null
-      initialAssets = await listPublicMediaAssets().catch(() => [])
+      const fallbackMedia = await listPublicMediaAssetsWithStatus().catch(() => ({
+        assets: [],
+        adminWriteWarning: null,
+      }))
+      initialAssets = fallbackMedia.assets
+      initialAdminWriteWarning = fallbackMedia.adminWriteWarning
     }
   }
 
@@ -34,6 +43,7 @@ export default async function AdminPage() {
       initiallyAuthenticated={authenticated}
       initialContent={initialContent}
       initialAssets={initialAssets}
+      initialAdminWriteWarning={initialAdminWriteWarning}
     />
   )
 }

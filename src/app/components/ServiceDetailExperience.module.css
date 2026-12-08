@@ -104,23 +104,23 @@
 .eyebrow {
   margin: 0 0 14px;
   color: #c4b5fd;
-  font: 600 11px/1.4 'DM Sans', sans-serif;
-  letter-spacing: 0.16em;
+  font: 600 12px/1.4 'DM Sans', sans-serif;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.heroTitle {
+.heroSection h1.heroTitle {
   margin: 0;
   max-width: 11ch;
   color: #ffffff;
-  font: 600 clamp(2.15rem, 4.5vw, 4.7rem) / 0.96 'Space Grotesk', sans-serif;
+  font: 600 clamp(2.45rem, 4.9vw, 4.9rem) / 0.96 'Space Grotesk', sans-serif;
   letter-spacing: -0.05em;
   text-wrap: balance;
 }
 
 .heroTitleLong {
   max-width: 13ch;
-  font-size: clamp(1.95rem, 3.8vw, 3.9rem);
+  font-size: clamp(2.15rem, 4.1vw, 4.1rem);
 }
 
 .heroTitleAccent {
@@ -131,7 +131,7 @@
   margin: 22px 0 28px;
   max-width: 48ch;
   color: #f3eee6;
-  font: 400 clamp(15px, 1.3vw, 18px) / 1.65 'DM Sans', sans-serif;
+  font: 400 clamp(16px, 1.45vw, 19px) / 1.65 'DM Sans', sans-serif;
 }
 
 .heroActions {
@@ -204,15 +204,15 @@
 .heroSpecItem dt {
   margin-bottom: 5px;
   color: #b9afc4;
-  font: 600 10px/1.2 'DM Sans', sans-serif;
-  letter-spacing: 0.14em;
+  font: 600 12px/1.2 'DM Sans', sans-serif;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .heroSpecItem dd {
   margin: 0;
   color: #ffffff;
-  font: 600 14px/1.35 'Space Grotesk', sans-serif;
+  font: 600 16px/1.35 'Space Grotesk', sans-serif;
 }
 
 /* Interactive Director's Monitor */
@@ -518,8 +518,8 @@
 .aboutTag {
   margin: 0 0 12px;
   color: #4e2e6b;
-  font: 700 11px/1.3 'DM Sans', sans-serif;
-  letter-spacing: 0.18em;
+  font: 700 12px/1.3 'DM Sans', sans-serif;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
@@ -527,7 +527,7 @@
   margin: 0;
   max-width: 17ch;
   color: #140c1c;
-  font: 600 clamp(2rem, 4.1vw, 3.5rem) / 1.02 'Space Grotesk', sans-serif;
+  font: 600 clamp(2.25rem, 4.4vw, 3.9rem) / 1.02 'Space Grotesk', sans-serif;
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
@@ -541,7 +541,7 @@
   margin: 0;
   max-width: 54ch;
   color: #140c1c;
-  font: 400 15px/1.7 'DM Sans', sans-serif;
+  font: 400 clamp(16px, 1.3vw, 18px) / 1.7 'DM Sans', sans-serif;
 }
 
 .briefSyncBar {
@@ -605,10 +605,10 @@
   gap: 4px 10px;
 }
 
-.railHeading {
+.aboutRail h3.railHeading {
   margin: 0;
   color: #140c1c;
-  font: 600 18px/1.3 'Space Grotesk', sans-serif;
+  font: 600 20px/1.3 'Space Grotesk', sans-serif;
 }
 
 .railCounter {
@@ -993,7 +993,7 @@
 .channelInfoBlock p {
   margin: 0;
   color: #f3eee6;
-  font: 400 14px/1.6 'DM Sans', sans-serif;
+  font: 400 15px/1.6 'DM Sans', sans-serif;
 }
 
 .channelBannerFrame {
@@ -1227,7 +1227,7 @@
 
 .stageFooterCopy span {
   color: #c4b5fd;
-  font: 500 12px/1.45 'DM Sans', sans-serif;
+  font: 500 13px/1.45 'DM Sans', sans-serif;
 }
 
 .stageFooterActions {
@@ -1315,73 +1315,20 @@
   gap: 20px clamp(28px, 5vw, 72px);
 }
 
-.flowTitle {
+.flowSection h2.flowTitle {
   margin: 0;
   max-width: 18ch;
   color: #ffffff;
-  font: 600 clamp(2rem, 4.1vw, 3.5rem) / 1.02 'Space Grotesk', sans-serif;
+  font: 600 clamp(2.25rem, 4.4vw, 3.9rem) / 1.02 'Space Grotesk', sans-serif;
   letter-spacing: -0.045em;
   text-wrap: balance;
-}
-
-.flowHeaderSide {
-  display: grid;
-  gap: 16px;
 }
 
 .flowDesc {
   margin: 0;
   max-width: 48ch;
   color: #f3eee6;
-  font: 400 15px/1.68 'DM Sans', sans-serif;
-}
-
-.flowToolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.flowControlBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgba(196, 181, 253, 0.34);
-  border-radius: 999px;
-  background: #1d122c;
-  color: #ffffff;
-  font: 600 12px/1 'DM Sans', sans-serif;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.flowControlBtn:hover {
-  border-color: #c4b5fd;
-  background: #2a1b3a;
-}
-
-.flowControlBtnActive {
-  border-color: #c4b5fd;
-  background: #c4b5fd;
-  color: #140c1c;
-}
-
-.flowControlBtnActive:hover {
-  background: #ffffff;
-  color: #140c1c;
-}
-
-.flowTransportIcon {
-  font-size: 10px;
-  line-height: 1;
-  color: #c4b5fd;
-  flex: none;
-}
-
-.flowControlBtnActive .flowTransportIcon {
-  color: #140c1c;
+  font: 400 clamp(16px, 1.3vw, 18px) / 1.68 'DM Sans', sans-serif;
 }
 
 .flowChartWrap {
@@ -1390,7 +1337,7 @@
 }
 
 .flowDiagram {
-  --flow-gap: clamp(18px, 2.4vw, 34px);
+  --flow-gap: clamp(14px, 1.8vw, 24px);
   --flow-col-w: calc((100% - (var(--flow-count, 5) - 1) * var(--flow-gap)) / var(--flow-count, 5));
   position: relative;
   display: grid;
@@ -1417,21 +1364,9 @@
   inset: 0;
   border-radius: 999px;
   background: linear-gradient(90deg, #8b5cf6, #c4b5fd);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.55);
   transform-origin: left;
   transform: scaleX(var(--flow-progress, 0));
   transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.flowSpineRunner {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 24%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(243, 238, 230, 0.85), transparent);
-  animation: flowSpineSlideHorizontal 2.2s linear infinite;
 }
 
 .flowNodeSlot {
@@ -1509,7 +1444,6 @@
   border: 2px solid #c4b5fd;
   background: #2a1b3a;
   color: #ffffff;
-  box-shadow: 0 0 26px rgba(139, 92, 246, 0.28);
   transform: translateY(-3px);
 }
 
@@ -1546,7 +1480,7 @@
 
 .flowNodeState {
   color: #b9afc4;
-  font: 600 10px/1.2 'DM Sans', sans-serif;
+  font: 600 11px/1.2 'DM Sans', sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1557,93 +1491,8 @@
 
 .flowNodeTitle {
   color: #ffffff;
-  font: 600 15px/1.3 'Space Grotesk', sans-serif;
+  font: 600 16px/1.3 'Space Grotesk', sans-serif;
   overflow-wrap: break-word;
-}
-
-/* Flowchart Horizontal Signal Connector in Grid Gap */
-.flowConnector {
-  position: absolute;
-  top: calc(30px + (100% - 30px) / 2);
-  left: calc(100% + var(--flow-gap) / 2);
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: clamp(20px, 2.2vw, 28px);
-  height: 16px;
-  pointer-events: none;
-}
-
-.flowConnectorSvg {
-  width: 100%;
-  height: 16px;
-  overflow: visible;
-}
-
-.flowTrackBase {
-  stroke: rgba(196, 181, 253, 0.22);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  fill: none;
-}
-
-.flowTrackActive {
-  stroke: #8b5cf6;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  fill: none;
-}
-
-.flowPulseStroke {
-  stroke: #c4b5fd;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 8 16;
-  fill: none;
-  filter: drop-shadow(0 0 8px rgba(196, 181, 253, 0.85));
-  animation: flowSignalHorizontal 1.35s linear infinite;
-}
-
-.flowChartPaused .flowPulseStroke,
-.flowChartPaused .flowSpineRunner {
-  animation-play-state: paused;
-  opacity: 0.3;
-}
-
-.flowArrowHead {
-  fill: rgba(196, 181, 253, 0.45);
-  transition: fill 0.25s ease;
-}
-
-.flowConnectorReached .flowArrowHead {
-  fill: #c4b5fd;
-}
-
-@keyframes flowSignalHorizontal {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes flowSpineSlideHorizontal {
-  from {
-    transform: translateX(-110%);
-  }
-  to {
-    transform: translateX(430%);
-  }
-}
-
-@keyframes flowSpineSlideVertical {
-  from {
-    transform: translateY(-110%);
-  }
-  to {
-    transform: translateY(430%);
-  }
 }
 
 /* Connected Detail Card Below Flowchart */
@@ -1669,15 +1518,15 @@
 .flowDetailMeta {
   margin: 0;
   color: #c4b5fd;
-  font: 700 11px/1.3 'DM Sans', sans-serif;
-  letter-spacing: 0.14em;
+  font: 700 12px/1.3 'DM Sans', sans-serif;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
 }
 
 .flowDetailMain h3 {
   margin: 0;
   color: #ffffff;
-  font: 600 clamp(1.5rem, 2.8vw, 2.35rem) / 1.1 'Space Grotesk', sans-serif;
+  font: 600 clamp(1.6rem, 2.9vw, 2.45rem) / 1.1 'Space Grotesk', sans-serif;
   letter-spacing: -0.035em;
 }
 
@@ -1685,7 +1534,7 @@
   margin: 0;
   max-width: 58ch;
   color: #f3eee6;
-  font: 400 15px/1.7 'DM Sans', sans-serif;
+  font: 400 16px/1.7 'DM Sans', sans-serif;
 }
 
 .flowDetailSide {
@@ -1772,136 +1621,442 @@
   font: 400 14px/1.6 'DM Sans', sans-serif;
 }
 
-/* Brief Section */
+/* Brief Section (Mist White Contrast Canvas + Midnight Studio Dossier Card) */
 .briefSection {
   position: relative;
   z-index: 1;
-  overflow-x: clip;
-  padding: clamp(64px, 8vw, 112px) var(--px);
-  border-top: 1px solid rgba(196, 181, 253, 0.14);
-  background: #140c1c;
-  color: #ffffff;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(68px, 8.5vw, 118px) var(--px);
+  border-top: 1px solid rgba(20, 12, 28, 0.12);
+  background: #f3eee6;
+  color: #140c1c;
+}
+
+.briefBackdropAura {
+  position: absolute;
+  inset: -40px 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 58% at 84% 22%, rgba(196, 181, 253, 0.44) 0%, transparent 66%),
+    radial-gradient(ellipse 56% 52% at 14% 82%, rgba(139, 92, 246, 0.14) 0%, transparent 62%);
 }
 
 .briefContainer {
+  position: relative;
+  z-index: 1;
   width: min(100%, 1440px);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(320px, 1.08fr);
   align-items: center;
-  gap: clamp(30px, 6vw, 84px);
+  gap: clamp(30px, 5.5vw, 80px);
 }
 
 .briefIntro {
   min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.briefEyebrow {
+  margin: 0;
+  color: #4e2e6b;
+  font: 700 12px/1.3 'DM Sans', sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 
 .briefSection h2.briefTitle {
-  max-width: 15ch;
-  margin: 14px 0 16px;
-  color: #ffffff;
-  font: 600 clamp(2.1rem, 4.6vw, 4rem) / 1.02 'Space Grotesk', sans-serif;
+  max-width: 14ch;
+  margin: 0;
+  color: #140c1c;
+  font: 600 clamp(2.35rem, 4.6vw, 4.1rem) / 1.01 'Space Grotesk', sans-serif;
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
 .briefDesc {
-  max-width: 48ch;
+  max-width: 46ch;
   margin: 0;
-  color: #f3eee6;
-  font: 400 15px/1.7 'DM Sans', sans-serif;
+  color: #3f2d52;
+  font: 400 clamp(16px, 1.35vw, 18px) / 1.68 'DM Sans', sans-serif;
+}
+
+.briefSnapshotCard {
+  width: min(100%, 460px);
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid rgba(20, 12, 28, 0.14);
+  border-radius: 16px;
+  background: #ffffff;
+  transition: border-color 0.22s ease, transform 0.22s ease;
+}
+
+.briefSnapshotCard:hover {
+  border-color: rgba(78, 46, 107, 0.36);
+  transform: translateY(-1px);
+}
+
+.briefSnapshotThumb {
+  width: 84px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #1d122c;
+}
+
+.briefSnapshotThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.briefSnapshotCopy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.briefSnapshotTag {
+  color: #4e2e6b;
+  font: 700 11px/1.3 'DM Sans', sans-serif;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.briefSnapshotCopy strong {
+  color: #140c1c;
+  font: 600 16px/1.3 'Space Grotesk', sans-serif;
+}
+
+.briefSnapshotCopy span:last-child {
+  color: #3f2d52;
+  font: 400 13px/1.45 'DM Sans', sans-serif;
+  overflow-wrap: break-word;
 }
 
 .briefPriceLink {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 16px;
-  color: #c4b5fd;
-  font: 600 13px/1 'DM Sans', sans-serif;
+  color: #4e2e6b;
+  font: 700 13px/1 'DM Sans', sans-serif;
   text-decoration: underline;
+  text-decoration-color: rgba(78, 46, 107, 0.42);
   text-underline-offset: 4px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
 }
 
 .briefPriceLink:hover {
-  color: #ffffff;
+  color: #140c1c;
+  text-decoration-color: #140c1c;
 }
 
 .briefPanel {
+  position: relative;
+  overflow: hidden;
   min-width: 0;
-  padding: clamp(22px, 3vw, 32px);
-  border: 1px solid rgba(196, 181, 253, 0.26);
+  padding: clamp(22px, 3.2vw, 34px);
+  border: 1px solid rgba(20, 12, 28, 0.24);
   border-radius: 22px;
-  background: #1d122c;
+  background: #140c1c;
   color: #ffffff;
+  box-shadow: 0 24px 56px rgba(20, 12, 28, 0.16);
+}
+
+.briefPanelSpotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--brief-spot-x, 82%) var(--brief-spot-y, 18%),
+    rgba(139, 92, 246, 0.18),
+    transparent 65%
+  );
+}
+
+.briefPanelContent {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 18px;
+}
+
+.briefPanelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.briefPanelKicker {
+  display: block;
+  margin-bottom: 6px;
+  color: #c4b5fd;
+  font: 700 12px/1.2 'DM Sans', sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .briefSection .briefPanel h3 {
-  margin: 0 0 14px;
+  margin: 0;
   color: #ffffff;
-  font: 600 16px/1.3 'Space Grotesk', sans-serif;
+  font: 600 clamp(1.35rem, 2vw, 1.65rem) / 1.2 'Space Grotesk', sans-serif;
+  letter-spacing: -0.025em;
 }
 
-.briefChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.briefChipBtn {
-  min-height: 44px;
+.briefCountPill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
+  justify-content: center;
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 1px solid rgba(196, 181, 253, 0.34);
+  border-radius: 999px;
+  background: #1d122c;
+  color: #c4b5fd;
+  font: 700 11px/1.2 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+
+.briefScopeList {
+  display: grid;
+  gap: 9px;
+}
+
+.briefScopeBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 11px 14px;
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  border-radius: 14px;
+  background: #1d122c;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.briefScopeBtn:hover:not(.briefScopeBtnSelected) {
+  border-color: #c4b5fd;
+  background: #241637;
+}
+
+.briefScopeBtnSelected {
+  border-color: #c4b5fd;
+  background: #28193d;
+}
+
+.briefScopeMain {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.briefScopeIndex {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(196, 181, 253, 0.14);
+  color: #c4b5fd;
+  font: 700 11px/1 'DM Sans', sans-serif;
+}
+
+.briefScopeBtnSelected .briefScopeIndex {
+  background: #c4b5fd;
+  color: #140c1c;
+}
+
+.briefScopeLabel {
+  color: #ffffff;
+  font: 500 14px/1.4 'DM Sans', sans-serif;
+  overflow-wrap: break-word;
+}
+
+.briefScopeBtnSelected .briefScopeLabel {
+  font-weight: 600;
+}
+
+.briefScopeState {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
   border: 1px solid rgba(196, 181, 253, 0.28);
   border-radius: 999px;
   background: #140c1c;
-  color: #ffffff;
-  font: 500 13px/1.35 'DM Sans', sans-serif;
-  text-align: left;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  color: #b9afc4;
+  font: 600 11px/1 'DM Sans', sans-serif;
+  white-space: nowrap;
 }
 
-.briefChipBtn:hover:not(.briefChipBtnSelected) {
-  border-color: #c4b5fd;
-  background: #2a1b3a;
-}
-
-.briefChipBtnSelected {
+.briefScopeBtnSelected .briefScopeState {
   border-color: #c4b5fd;
   background: #c4b5fd;
   color: #140c1c;
   font-weight: 700;
 }
 
-.briefPreviewMessage {
-  min-height: 76px;
-  margin: 18px 0;
-  padding: 16px;
-  border: 1px solid rgba(196, 181, 253, 0.16);
+.briefScopeStateIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.briefEmptyScopeNote {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(196, 181, 253, 0.18);
   border-radius: 12px;
+  background: #1d122c;
+  color: #f3eee6;
+  font: 400 13px/1.6 'DM Sans', sans-serif;
+}
+
+.briefNoteGroup {
+  display: grid;
+  gap: 8px;
+}
+
+.briefNoteLabel {
+  color: #b9afc4;
+  font: 600 12px/1.3 'DM Sans', sans-serif;
+}
+
+.briefNoteInput {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid rgba(196, 181, 253, 0.24);
+  border-radius: 12px;
+  background: #0e0816;
+  color: #ffffff;
+  font: 400 13px/1.45 'DM Sans', sans-serif;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.briefNoteInput::placeholder {
+  color: #b9afc4;
+  opacity: 0.78;
+}
+
+.briefNoteInput:hover {
+  border-color: rgba(196, 181, 253, 0.5);
+}
+
+.briefNoteInput:focus-visible {
+  border-color: #c4b5fd;
   background: #140c1c;
+}
+
+.briefDispatchBox {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(196, 181, 253, 0.18);
+  border-radius: 14px;
+  background: #0e0816;
+}
+
+.briefDispatchBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.briefDispatchTitle {
+  color: #c4b5fd;
+  font: 700 11px/1.2 'DM Sans', sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.briefCopyBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(196, 181, 253, 0.34);
+  border-radius: 999px;
+  background: #1d122c;
+  color: #ffffff;
+  font: 600 11px/1 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.briefCopyBtn:hover {
+  border-color: #c4b5fd;
+  background: #2a1b3a;
+}
+
+.briefPreviewViewport {
+  min-height: 46px;
+}
+
+.briefPreviewMessage {
+  margin: 0;
   color: #f3eee6;
   font: 400 14px/1.65 'DM Sans', sans-serif;
+  overflow-wrap: break-word;
 }
 
 .briefSubmitBtn {
-  min-height: 50px;
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 22px;
   border-radius: 999px;
   background: #8b5cf6;
   color: #000000;
   font: 700 13px/1 'DM Sans', sans-serif;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  letter-spacing: 0.015em;
+  transition: background-color 0.22s ease, transform 0.22s ease, color 0.22s ease;
+}
+
+.briefSubmitBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.34) 50%, transparent 70%);
+  transform: translateX(-115%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 
 .briefSubmitBtn:hover {
   background: #c4b5fd;
   color: #140c1c;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+.briefSubmitBtn:hover::after {
+  transform: translateX(115%);
 }
 
 /* Focus indicators */
@@ -1913,11 +2068,13 @@
   outline-offset: 3px;
 }
 
-.aboutSection :is(a, button, input):focus-visible {
+.aboutSection :is(a, button, input):focus-visible,
+.briefSection :is(a, button, input):focus-visible {
   outline-color: #4e2e6b;
 }
 
-.aboutStage :is(a, button, input):focus-visible {
+.aboutStage :is(a, button, input):focus-visible,
+.briefPanel :is(a, button, input):focus-visible {
   outline-color: #c4b5fd;
 }
 
@@ -1949,16 +2106,6 @@
     transform: scaleY(var(--flow-vertical-progress, 0.2));
   }
 
-  .flowSpineRunner {
-    top: 0;
-    right: 0;
-    left: 0;
-    width: auto;
-    height: 22%;
-    background: linear-gradient(180deg, transparent, rgba(243, 238, 230, 0.85), transparent);
-    animation: flowSpineSlideVertical 2.1s linear infinite;
-  }
-
   .flowNodeSlot {
     display: block;
   }
@@ -1978,10 +2125,6 @@
     width: 100%;
     min-height: 82px;
     padding: 16px 18px;
-  }
-
-  .flowConnector {
-    display: none;
   }
 
   .flowDetailCard {
@@ -2100,6 +2243,21 @@
   .briefSection {
     padding: 52px var(--px);
   }
+
+  .briefSnapshotCard {
+    width: 100%;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .briefSnapshotThumb {
+    width: 74px;
+  }
+
+  .briefPanel {
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -2123,6 +2281,11 @@
     justify-content: center;
     text-align: center;
   }
+
+  .briefScopeBtn {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2142,21 +2305,22 @@
   .channelTileThumb img,
   .detailStage img,
   .contactThumbBtn,
-  .flowControlBtn,
   .flowSpineFill,
   .flowSpineDot,
-  .flowArrowHead,
   .flowNodeBtn,
   .flowProgressFill,
   .flowStepNavBtn,
-  .briefChipBtn,
-  .briefSubmitBtn {
+  .briefSnapshotCard,
+  .briefPriceLink,
+  .briefScopeBtn,
+  .briefNoteInput,
+  .briefCopyBtn,
+  .briefSubmitBtn,
+  .briefSubmitBtn::after {
     transition: none;
   }
 
-  .flowPulseStroke,
-  .flowSpineRunner {
-    animation: none;
-    opacity: 0.35;
+  .briefSubmitBtn:hover::after {
+    transform: translateX(-115%);
   }
 }

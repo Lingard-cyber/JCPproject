@@ -2,6 +2,12 @@
 
 import { useState } from 'react'
 import type { CmsContent, SelectedWorkItem, SocialPostItem } from '../../../../lib/cms-types'
+import {
+  firstFieldErrorMessage,
+  generateUniqueKey,
+  validateSocialPost,
+  validateWorkItem,
+} from '../../../../lib/cms-validation'
 import EditorDrawer from '../EditorDrawer'
 import {
   ArrowDownIcon,
@@ -22,7 +28,8 @@ type WorksEditorProps = {
   content: CmsContent
   onChange: (next: CmsContent) => void
   onPickMedia: (req: MediaRequest) => void
-  onRequestDelete: (label: string, onConfirm: () => void) => void
+  onRequestDelete: (label: string, onConfirm: () => void, confirmLabel?: string) => void
+  showValidation?: boolean
 }
 
 function renumberWorks(items: SelectedWorkItem[]): SelectedWorkItem[] {
@@ -32,9 +39,17 @@ function renumberWorks(items: SelectedWorkItem[]): SelectedWorkItem[] {
   }))
 }
 
-export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }: WorksEditorProps) {
+export function WorksEditor({
+  content,
+  onChange,
+  onPickMedia,
+  onRequestDelete,
+  showValidation = false,
+}: WorksEditorProps) {
   const [search, setSearch] = useState('')
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const [drawerSubmitted, setDrawerSubmitted] = useState(false)
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
   const works = content.works
 
   const indexedWorks = works.map((item, index) => ({ item, index }))
@@ -49,6 +64,28 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
   })
 
   const editingItem = editingIndex !== null ? works[editingIndex] ?? null : null
+  const workErrors =
+    editingItem && editingIndex !== null ? validateWorkItem(editingItem, works, editingIndex) : {}
+
+  function openWorkDrawer(index: number | null) {
+    setEditingIndex(index)
+    setDrawerSubmitted(false)
+    setTouchedFields({})
+  }
+
+  function validateWorkDrawer(): boolean {
+    if (Object.keys(workErrors).length > 0) {
+      setDrawerSubmitted(true)
+      return false
+    }
+    setDrawerSubmitted(false)
+    return true
+  }
+
+  function fieldError(field: string): string | undefined {
+    if (!drawerSubmitted && !showValidation && !touchedFields[field]) return undefined
+    return workErrors[field]
+  }
 
   function updateWork(index: number, patch: Partial<SelectedWorkItem>) {
     const next = [...works]
@@ -58,8 +95,9 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
 
   function addWork() {
     const num = String(works.length + 1).padStart(2, '0')
+    const id = generateUniqueKey('karya', works.map(item => item.id))
     const created: SelectedWorkItem = {
-      id: `karya-${Date.now()}`,
+      id,
       num,
       type: 'PHOTO PRODUCTION',
       title: 'Judul Karya Baru',
@@ -67,8 +105,9 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
       alt: 'Deskripsi foto karya baru',
     }
     const next = [...works, created]
+    setSearch('')
     onChange({ ...content, works: next })
-    setEditingIndex(next.length - 1)
+    openWorkDrawer(next.length - 1)
   }
 
   function moveWork(index: number, direction: -1 | 1) {
@@ -78,7 +117,11 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
     const [moved] = next.splice(index, 1)
     next.splice(target, 0, moved)
     onChange({ ...content, works: renumberWorks(next) })
-    if (editingIndex === index) setEditingIndex(target)
+    if (editingIndex === index) {
+      setEditingIndex(target)
+    } else if (editingIndex === target) {
+      setEditingIndex(index)
+    }
   }
 
   return (
@@ -168,7 +211,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                         type="button"
                         className="np-adm-table-btn"
                         disabled={index === 0}
-                        aria-label={`Naikkan urutan ${item.title}`}
+                        aria-label={`Naikkan urutan ${item.title || item.num}`}
                         onClick={() => moveWork(index, -1)}
                       >
                         <ArrowUpIcon />
@@ -177,7 +220,7 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                         type="button"
                         className="np-adm-table-btn"
                         disabled={index === works.length - 1}
-                        aria-label={`Turunkan urutan ${item.title}`}
+                        aria-label={`Turunkan urutan ${item.title || item.num}`}
                         onClick={() => moveWork(index, 1)}
                       >
                         <ArrowDownIcon />
@@ -185,8 +228,8 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                       <button
                         type="button"
                         className="np-adm-table-btn is-edit"
-                        aria-label={`Edit karya ${item.title}`}
-                        onClick={() => setEditingIndex(index)}
+                        aria-label={`Edit karya ${item.title || item.num}`}
+                        onClick={() => openWorkDrawer(index)}
                       >
                         <EditIcon />
                         <span>Edit</span>
@@ -194,15 +237,22 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
                       <button
                         type="button"
                         className="np-adm-table-btn is-danger"
-                        aria-label={`Hapus ${item.title}`}
+                        aria-label={`Hapus ${item.title || item.num}`}
                         onClick={() =>
-                          onRequestDelete(`Hapus karya "${item.title}"?`, () => {
-                            if (editingIndex === index) setEditingIndex(null)
-                            onChange({
-                              ...content,
-                              works: renumberWorks(works.filter((_, idx) => idx !== index)),
-                            })
-                          })
+                          onRequestDelete(
+                            `Hapus karya "${item.title || item.num}"?`,
+                            () => {
+                              if (editingIndex === index) openWorkDrawer(null)
+                              else if (editingIndex !== null && editingIndex > index) {
+                                setEditingIndex(editingIndex - 1)
+                              }
+                              onChange({
+                                ...content,
+                                works: renumberWorks(works.filter((_, idx) => idx !== index)),
+                              })
+                            },
+                            'Hapus Item',
+                          )
                         }
                       >
                         <TrashIcon />
@@ -220,11 +270,13 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
         isOpen={editingItem !== null}
         codeLabel={editingItem ? `KARYA PILIHAN · ${editingItem.num}` : ''}
         title={editingItem?.title || 'Sunting Karya'}
-        onClose={() => setEditingIndex(null)}
+        onClose={() => openWorkDrawer(null)}
+        onValidate={validateWorkDrawer}
+        validationMessage={drawerSubmitted ? firstFieldErrorMessage(workErrors) : null}
         hasPrev={editingIndex !== null && editingIndex > 0}
         hasNext={editingIndex !== null && editingIndex < works.length - 1}
-        onPrev={() => editingIndex !== null && setEditingIndex(Math.max(0, editingIndex - 1))}
-        onNext={() => editingIndex !== null && setEditingIndex(Math.min(works.length - 1, editingIndex + 1))}
+        onPrev={() => editingIndex !== null && openWorkDrawer(Math.max(0, editingIndex - 1))}
+        onNext={() => editingIndex !== null && openWorkDrawer(Math.min(works.length - 1, editingIndex + 1))}
       >
         {editingItem && editingIndex !== null && (
           <>
@@ -246,14 +298,22 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
             </div>
 
             <div className="np-admin-field">
-              <label htmlFor="drawer-work-src">URL atau path gambar karya</label>
+              <label htmlFor="drawer-work-src">URL atau path gambar karya *</label>
               <input
                 id="drawer-work-src"
                 className="np-admin-input"
                 value={editingItem.src}
                 placeholder="/references/nama-file.jpg"
+                aria-invalid={Boolean(fieldError('src'))}
+                aria-describedby={fieldError('src') ? 'drawer-work-src-error' : undefined}
                 onChange={event => updateWork(editingIndex, { src: event.target.value })}
+                onBlur={() => setTouchedFields(prev => ({ ...prev, src: true }))}
               />
+              {fieldError('src') && (
+                <p id="drawer-work-src-error" className="np-admin-field-error">
+                  {fieldError('src')}
+                </p>
+              )}
               <div className="np-admin-media-actions">
                 <button
                   type="button"
@@ -273,44 +333,76 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
             </div>
 
             <div className="np-admin-field">
-              <label htmlFor="drawer-work-title">Judul karya</label>
+              <label htmlFor="drawer-work-title">Judul karya *</label>
               <input
                 id="drawer-work-title"
                 className="np-admin-input"
                 value={editingItem.title}
+                aria-invalid={Boolean(fieldError('title'))}
+                aria-describedby={fieldError('title') ? 'drawer-work-title-error' : undefined}
                 onChange={event => updateWork(editingIndex, { title: event.target.value })}
+                onBlur={() => setTouchedFields(prev => ({ ...prev, title: true }))}
               />
+              {fieldError('title') && (
+                <p id="drawer-work-title-error" className="np-admin-field-error">
+                  {fieldError('title')}
+                </p>
+              )}
             </div>
 
             <div className="np-admin-grid-2">
               <div className="np-admin-field">
-                <label htmlFor="drawer-work-type">Kategori produksi</label>
+                <label htmlFor="drawer-work-type">Kategori produksi *</label>
                 <input
                   id="drawer-work-type"
                   className="np-admin-input"
                   value={editingItem.type}
+                  aria-invalid={Boolean(fieldError('type'))}
+                  aria-describedby={fieldError('type') ? 'drawer-work-type-error' : undefined}
                   onChange={event => updateWork(editingIndex, { type: event.target.value })}
+                  onBlur={() => setTouchedFields(prev => ({ ...prev, type: true }))}
                 />
+                {fieldError('type') && (
+                  <p id="drawer-work-type-error" className="np-admin-field-error">
+                    {fieldError('type')}
+                  </p>
+                )}
               </div>
               <div className="np-admin-field">
-                <label htmlFor="drawer-work-id">ID CSS / Anchor</label>
+                <label htmlFor="drawer-work-id">ID CSS / Anchor *</label>
                 <input
                   id="drawer-work-id"
                   className="np-admin-input"
                   value={editingItem.id}
+                  aria-invalid={Boolean(fieldError('id'))}
+                  aria-describedby={fieldError('id') ? 'drawer-work-id-error' : undefined}
                   onChange={event => updateWork(editingIndex, { id: event.target.value })}
+                  onBlur={() => setTouchedFields(prev => ({ ...prev, id: true }))}
                 />
+                {fieldError('id') && (
+                  <p id="drawer-work-id-error" className="np-admin-field-error">
+                    {fieldError('id')}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="np-admin-field">
-              <label htmlFor="drawer-work-alt">Teks alternatif gambar (alt)</label>
+              <label htmlFor="drawer-work-alt">Teks alternatif gambar (alt) *</label>
               <textarea
                 id="drawer-work-alt"
                 className="np-admin-textarea"
                 value={editingItem.alt}
+                aria-invalid={Boolean(fieldError('alt'))}
+                aria-describedby={fieldError('alt') ? 'drawer-work-alt-error' : undefined}
                 onChange={event => updateWork(editingIndex, { alt: event.target.value })}
+                onBlur={() => setTouchedFields(prev => ({ ...prev, alt: true }))}
               />
+              {fieldError('alt') && (
+                <p id="drawer-work-alt-error" className="np-admin-field-error">
+                  {fieldError('alt')}
+                </p>
+              )}
             </div>
           </>
         )}
@@ -319,9 +411,17 @@ export function WorksEditor({ content, onChange, onPickMedia, onRequestDelete }:
   )
 }
 
-export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }: WorksEditorProps) {
+export function SocialEditor({
+  content,
+  onChange,
+  onPickMedia,
+  onRequestDelete,
+  showValidation = false,
+}: WorksEditorProps) {
   const [search, setSearch] = useState('')
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const [drawerSubmitted, setDrawerSubmitted] = useState(false)
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({})
   const posts = content.socialGallery
 
   const indexedPosts = posts.map((post, index) => ({ post, index }))
@@ -336,6 +436,28 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
   })
 
   const editingPost = editingIndex !== null ? posts[editingIndex] ?? null : null
+  const postErrors =
+    editingPost && editingIndex !== null ? validateSocialPost(editingPost, posts, editingIndex) : {}
+
+  function openSocialDrawer(index: number | null) {
+    setEditingIndex(index)
+    setDrawerSubmitted(false)
+    setTouchedFields({})
+  }
+
+  function validateSocialDrawer(): boolean {
+    if (Object.keys(postErrors).length > 0) {
+      setDrawerSubmitted(true)
+      return false
+    }
+    setDrawerSubmitted(false)
+    return true
+  }
+
+  function fieldError(field: string): string | undefined {
+    if (!drawerSubmitted && !showValidation && !touchedFields[field]) return undefined
+    return postErrors[field]
+  }
 
   function updatePost(index: number, patch: Partial<SocialPostItem>) {
     const next = [...posts]
@@ -344,15 +466,17 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
   }
 
   function addPost() {
+    const shortcode = generateUniqueKey('NP', posts.map(item => item.shortcode), 6).replace('-', '')
     const created: SocialPostItem = {
-      shortcode: `NP${Date.now().toString().slice(-6)}`,
+      shortcode,
       image: '/social/DQd7UgJk8ea.webp',
       alt: 'Dokumentasi produksi North Production',
       caption: 'Keterangan postingan Instagram baru.',
     }
     const next = [created, ...posts]
+    setSearch('')
     onChange({ ...content, socialGallery: next })
-    setEditingIndex(0)
+    openSocialDrawer(0)
   }
 
   function movePost(index: number, direction: -1 | 1) {
@@ -362,7 +486,11 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
     const [moved] = next.splice(index, 1)
     next.splice(target, 0, moved)
     onChange({ ...content, socialGallery: next })
-    if (editingIndex === index) setEditingIndex(target)
+    if (editingIndex === index) {
+      setEditingIndex(target)
+    } else if (editingIndex === target) {
+      setEditingIndex(index)
+    }
   }
 
   return (
@@ -438,8 +566,8 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                         )}
                       </div>
                       <div className="np-adm-cell-copy">
-                        <p className="np-adm-cell-title">{post.shortcode}</p>
-                        <p className="np-adm-cell-sub">{post.caption}</p>
+                        <p className="np-adm-cell-title">{post.shortcode || 'Tanpa shortcode'}</p>
+                        <p className="np-adm-cell-sub">{post.caption || 'Tanpa caption'}</p>
                       </div>
                     </div>
                   </td>
@@ -454,7 +582,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                         type="button"
                         className="np-adm-table-btn"
                         disabled={index === 0}
-                        aria-label={`Naikkan urutan ${post.shortcode}`}
+                        aria-label={`Naikkan urutan ${post.shortcode || index + 1}`}
                         onClick={() => movePost(index, -1)}
                       >
                         <ArrowUpIcon />
@@ -463,7 +591,7 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                         type="button"
                         className="np-adm-table-btn"
                         disabled={index === posts.length - 1}
-                        aria-label={`Turunkan urutan ${post.shortcode}`}
+                        aria-label={`Turunkan urutan ${post.shortcode || index + 1}`}
                         onClick={() => movePost(index, 1)}
                       >
                         <ArrowDownIcon />
@@ -471,8 +599,8 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                       <button
                         type="button"
                         className="np-adm-table-btn is-edit"
-                        aria-label={`Edit postingan ${post.shortcode}`}
-                        onClick={() => setEditingIndex(index)}
+                        aria-label={`Edit postingan ${post.shortcode || index + 1}`}
+                        onClick={() => openSocialDrawer(index)}
                       >
                         <EditIcon />
                         <span>Edit</span>
@@ -480,15 +608,22 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
                       <button
                         type="button"
                         className="np-adm-table-btn is-danger"
-                        aria-label={`Hapus ${post.shortcode}`}
+                        aria-label={`Hapus ${post.shortcode || index + 1}`}
                         onClick={() =>
-                          onRequestDelete(`Hapus postingan "${post.shortcode}" dari galeri?`, () => {
-                            if (editingIndex === index) setEditingIndex(null)
-                            onChange({
-                              ...content,
-                              socialGallery: posts.filter((_, idx) => idx !== index),
-                            })
-                          })
+                          onRequestDelete(
+                            `Hapus postingan "${post.shortcode || `#${index + 1}`}" dari galeri?`,
+                            () => {
+                              if (editingIndex === index) openSocialDrawer(null)
+                              else if (editingIndex !== null && editingIndex > index) {
+                                setEditingIndex(editingIndex - 1)
+                              }
+                              onChange({
+                                ...content,
+                                socialGallery: posts.filter((_, idx) => idx !== index),
+                              })
+                            },
+                            'Hapus Postingan',
+                          )
                         }
                       >
                         <TrashIcon />
@@ -510,11 +645,13 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
             : ''
         }
         title={editingPost?.shortcode || 'Sunting Postingan'}
-        onClose={() => setEditingIndex(null)}
+        onClose={() => openSocialDrawer(null)}
+        onValidate={validateSocialDrawer}
+        validationMessage={drawerSubmitted ? firstFieldErrorMessage(postErrors) : null}
         hasPrev={editingIndex !== null && editingIndex > 0}
         hasNext={editingIndex !== null && editingIndex < posts.length - 1}
-        onPrev={() => editingIndex !== null && setEditingIndex(Math.max(0, editingIndex - 1))}
-        onNext={() => editingIndex !== null && setEditingIndex(Math.min(posts.length - 1, editingIndex + 1))}
+        onPrev={() => editingIndex !== null && openSocialDrawer(Math.max(0, editingIndex - 1))}
+        onNext={() => editingIndex !== null && openSocialDrawer(Math.min(posts.length - 1, editingIndex + 1))}
       >
         {editingPost && editingIndex !== null && (
           <>
@@ -530,19 +667,27 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
               </div>
               <div className="np-adm-live-preview-meta">
                 <span>@NORTH.PRODUCTION · {editingPost.video ? 'VIDEO REEL' : 'FOTO'}</span>
-                <strong>{editingPost.shortcode}</strong>
-                <p>{editingPost.caption}</p>
+                <strong>{editingPost.shortcode || 'Shortcode'}</strong>
+                <p>{editingPost.caption || 'Belum ada caption.'}</p>
               </div>
             </div>
 
             <div className="np-admin-field">
-              <label htmlFor="drawer-social-image">Poster / Gambar (.webp, .jpg)</label>
+              <label htmlFor="drawer-social-image">Poster / Gambar (.webp, .jpg) *</label>
               <input
                 id="drawer-social-image"
                 className="np-admin-input"
                 value={editingPost.image}
+                aria-invalid={Boolean(fieldError('image'))}
+                aria-describedby={fieldError('image') ? 'drawer-social-image-error' : undefined}
                 onChange={event => updatePost(editingIndex, { image: event.target.value })}
+                onBlur={() => setTouchedFields(prev => ({ ...prev, image: true }))}
               />
+              {fieldError('image') && (
+                <p id="drawer-social-image-error" className="np-admin-field-error">
+                  {fieldError('image')}
+                </p>
+              )}
               <div className="np-admin-media-actions">
                 <button
                   type="button"
@@ -603,33 +748,57 @@ export function SocialEditor({ content, onChange, onPickMedia, onRequestDelete }
 
             <div className="np-admin-grid-2">
               <div className="np-admin-field">
-                <label htmlFor="drawer-social-shortcode">Shortcode Instagram</label>
+                <label htmlFor="drawer-social-shortcode">Shortcode Instagram *</label>
                 <input
                   id="drawer-social-shortcode"
                   className="np-admin-input"
                   value={editingPost.shortcode}
+                  aria-invalid={Boolean(fieldError('shortcode'))}
+                  aria-describedby={fieldError('shortcode') ? 'drawer-social-shortcode-error' : undefined}
                   onChange={event => updatePost(editingIndex, { shortcode: event.target.value })}
+                  onBlur={() => setTouchedFields(prev => ({ ...prev, shortcode: true }))}
                 />
+                {fieldError('shortcode') && (
+                  <p id="drawer-social-shortcode-error" className="np-admin-field-error">
+                    {fieldError('shortcode')}
+                  </p>
+                )}
               </div>
               <div className="np-admin-field">
-                <label htmlFor="drawer-social-alt">Teks alternatif (alt)</label>
+                <label htmlFor="drawer-social-alt">Teks alternatif (alt) *</label>
                 <input
                   id="drawer-social-alt"
                   className="np-admin-input"
                   value={editingPost.alt}
+                  aria-invalid={Boolean(fieldError('alt'))}
+                  aria-describedby={fieldError('alt') ? 'drawer-social-alt-error' : undefined}
                   onChange={event => updatePost(editingIndex, { alt: event.target.value })}
+                  onBlur={() => setTouchedFields(prev => ({ ...prev, alt: true }))}
                 />
+                {fieldError('alt') && (
+                  <p id="drawer-social-alt-error" className="np-admin-field-error">
+                    {fieldError('alt')}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="np-admin-field">
-              <label htmlFor="drawer-social-caption">Caption postingan</label>
+              <label htmlFor="drawer-social-caption">Caption postingan *</label>
               <textarea
                 id="drawer-social-caption"
                 className="np-admin-textarea"
                 value={editingPost.caption}
+                aria-invalid={Boolean(fieldError('caption'))}
+                aria-describedby={fieldError('caption') ? 'drawer-social-caption-error' : undefined}
                 onChange={event => updatePost(editingIndex, { caption: event.target.value })}
+                onBlur={() => setTouchedFields(prev => ({ ...prev, caption: true }))}
               />
+              {fieldError('caption') && (
+                <p id="drawer-social-caption-error" className="np-admin-field-error">
+                  {fieldError('caption')}
+                </p>
+              )}
             </div>
           </>
         )}
