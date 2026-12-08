@@ -108,7 +108,7 @@ export default function PortfolioHeroExperience({
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/#work">Contoh foto dan video</Link>
+            <Link href="/#ikuti-kami">Contoh foto dan video</Link>
             <span aria-hidden="true">/</span>
             <span className={styles.breadcrumbCurrent} aria-current="page">
               {sample.label}
@@ -222,7 +222,7 @@ export default function PortfolioHeroExperience({
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                           <path
                             d="M12 20.25s-7-4.55-9.12-8.7C1.15 8.17 3.24 4.5 6.86 4.5c2.04 0 3.74 1.07 5.14 2.79C13.4 5.57 15.1 4.5 17.14 4.5c3.62 0 5.71 3.67 3.98 7.05-2.12 4.15-9.12 8.7-9.12 8.7Z"
-                            fill={isSaved ? '#8B5CF6' : 'none'}
+                            fill={isSaved ? '#D2691E' : 'none'}
                             stroke="currentColor"
                             strokeWidth="1.8"
                             strokeLinejoin="round"

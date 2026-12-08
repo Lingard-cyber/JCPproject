@@ -286,9 +286,9 @@ const prefersReduced = () =>
   typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
 export default function GradientWaves({
-  horizonColor = '#8B5CF6',
-  waveColor = '#5B3A78',
-  crestColor = '#FFFFFF',
+  horizonColor = '#D2691E',
+  waveColor = '#9B3C00',
+  crestColor = '#FFBB6E',
   backgroundColor = 'transparent',
   lightMode = false,
   speed = 0.4,
@@ -319,8 +319,8 @@ export default function GradientWaves({
   style
 }: GradientWavesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const horizon = useMemo((): RGB => parseColor(horizonColor, [0.32, 0.15, 1]) ?? [0.32, 0.15, 1], [horizonColor]);
-  const wave = useMemo((): RGB => parseColor(waveColor, [1, 0.62, 0.99]) ?? [1, 0.62, 0.99], [waveColor]);
+  const horizon = useMemo((): RGB => parseColor(horizonColor, [0.824, 0.412, 0.118]) ?? [0.824, 0.412, 0.118], [horizonColor]);
+  const wave = useMemo((): RGB => parseColor(waveColor, [0.608, 0.235, 0.0]) ?? [0.608, 0.235, 0.0], [waveColor]);
   const crest = useMemo((): RGB => parseColor(crestColor, [1, 1, 1]) ?? [1, 1, 1], [crestColor]);
   const paper = useMemo(() => parseColor(backgroundColor, null), [backgroundColor]);
 

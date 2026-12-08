@@ -130,8 +130,8 @@
           "description": "Terima foto final dalam ukuran dan format yang disepakati untuk katalog atau materi promosi."
         }
       ],
-      "image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1400&q=85",
-      "imageAlt": "Foto produk untuk kebutuhan katalog dan promosi brand"
+      "image": "/services/foto-produk.jpg",
+      "imageAlt": "Botol serum kaca amber di atas alas kayu dengan bayangan daun hangat"
     },
     {
       "slug": "foto-video-event",
@@ -168,8 +168,8 @@
           "description": "Terima dokumentasi final dalam format yang disepakati untuk kebutuhan publikasi atau arsip."
         }
       ],
-      "image": "/references/harga-event-confetti.jpg",
-      "imageAlt": "Konfeti di atas kerumunan pada acara langsung"
+      "image": "/services/foto-video-event.jpg",
+      "imageAlt": "Penonton menyaksikan panggung acara dengan latar cahaya bokeh hangat di ruang gelap"
     },
     {
       "slug": "portrait-corporate",
@@ -206,8 +206,8 @@
           "description": "Terima file portrait dalam format dan ukuran yang sesuai dengan kanal penggunaannya."
         }
       ],
-      "image": "/references/portrait-editorial.jpg",
-      "imageAlt": "Portrait editorial studio dengan latar gelap"
+      "image": "/services/portrait-corporate.jpg",
+      "imageAlt": "Portrait eksekutif profesional dalam blazer abu-abu di samping dinding oranye terakota"
     },
     {
       "slug": "brand-lifestyle",
@@ -244,8 +244,8 @@
           "description": "Tinjau hasil bersama, sepakati penyesuaian akhir, lalu terima materi siap publikasi."
         }
       ],
-      "image": "/social/DQk5X_RgjM4.webp",
-      "imageAlt": "Kampanye Villa Laria di area persawahan Yogyakarta"
+      "image": "/services/brand-lifestyle.jpg",
+      "imageAlt": "Sesi editorial fesyen mantel hangat dan tas clutch bermotif untuk gaya hidup brand"
     },
     {
       "slug": "komersial-iklan",
@@ -282,8 +282,8 @@
           "description": "Sunting materi, tinjau hasil, lakukan penyesuaian, lalu siapkan versi final untuk kanal tujuan."
         }
       ],
-      "image": "/hero-studio-background.png",
-      "imageAlt": "Kamera produksi dan lampu studio di lokasi pengambilan gambar"
+      "image": "/services/komersial-iklan.jpg",
+      "imageAlt": "Kru produksi dan operator kamera sinema di set studio bata dengan lampu sorot hangat"
     },
     {
       "slug": "company-profile-visual-digital",
@@ -320,8 +320,8 @@
           "description": "Siapkan video dan materi pendukung dalam format yang sesuai untuk website atau presentasi."
         }
       ],
-      "image": "/social/DQydjeAk6e5.webp",
-      "imageAlt": "Dokumentasi kegiatan di Universitas Gadjah Mada"
+      "image": "/services/company-profile-visual-digital.jpg",
+      "imageAlt": "Tim mempresentasikan profil visual perusahaan di layar laptop di atas meja kayu"
     }
   ],
   "priceCategories": [

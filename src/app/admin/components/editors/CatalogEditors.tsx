@@ -303,7 +303,7 @@ export function ServicesEditor({
         { title: 'Brief dan konsep', description: 'Menentukan arah visual dan target publikasi.' },
         { title: 'Produksi', description: 'Pengambilan foto dan video di lokasi.' },
       ],
-      image: '/hero-studio-background.png',
+      image: '/hero-production-shoot.jpg',
       imageAlt: 'Ilustrasi layanan produksi baru',
     }
     const next = [...services, created]

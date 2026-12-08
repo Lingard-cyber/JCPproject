@@ -49,8 +49,8 @@ const fragmentShader = `
     float scrollShift = uScroll * 0.85;
     float aspect = max(uResolution.x / max(uResolution.y, 1.0), 0.5);
 
-    // Nocturnal Midnight Purple cyclorama base (linear RGB, darkened below medium plum).
-    vec3 col = mix(vec3(0.0022, 0.0011, 0.0048), vec3(0.0055, 0.0024, 0.0125), smoothstep(0.0, 1.0, y));
+    // Neutral dark charcoal cyclorama base (linear RGB) with restrained warm studio rim glints.
+    vec3 col = mix(vec3(0.004, 0.004, 0.004), vec3(0.011, 0.011, 0.011), smoothstep(0.0, 1.0, y));
 
     float curveA = 0.24 + 0.17 * sin(x * 3.1 + t + scrollShift * 0.7)
       + 0.045 * cos(x * 6.4 - t * 0.7);
@@ -62,15 +62,15 @@ const fragmentShader = `
     float bandB = waveBand(y, curveB, 0.23, 0.12);
     float bandC = waveBand(y, curveC, 0.21, 0.12);
 
-    vec3 deepPlum = vec3(0.011, 0.004, 0.029);
-    vec3 grape = vec3(0.022, 0.007, 0.056);
-    vec3 violetHalo = vec3(0.14, 0.05, 0.32);
-    vec3 violetRim = vec3(0.45, 0.24, 0.88);
-    vec3 lavenderGlint = vec3(0.68, 0.56, 0.96);
+    vec3 deepCharcoal = vec3(0.018, 0.018, 0.018);
+    vec3 softCharcoal = vec3(0.036, 0.034, 0.032);
+    vec3 amberHalo = vec3(0.28, 0.045, 0.004);
+    vec3 copperRim = vec3(0.56, 0.13, 0.015);
+    vec3 honeyGlint = vec3(1.0, 0.50, 0.156);
 
-    col = mix(col, deepPlum, bandA * 0.48);
-    col = mix(col, grape, bandB * 0.34);
-    col = mix(col, deepPlum, bandC * 0.42);
+    col = mix(col, deepCharcoal, bandA * 0.52);
+    col = mix(col, softCharcoal, bandB * 0.42);
+    col = mix(col, deepCharcoal, bandC * 0.46);
 
     float edgeA = rimGlow(y, curveA - 0.10, 0.026);
     float edgeB = rimGlow(y, curveB + 0.085, 0.032);
@@ -78,18 +78,18 @@ const fragmentShader = `
     float haloA = rimGlow(y, curveA - 0.10, 0.11);
     float haloB = rimGlow(y, curveB + 0.085, 0.12);
 
-    col += violetHalo * (haloA * 0.065 + haloB * 0.045);
-    col += violetRim * edgeA * 0.075;
-    col += lavenderGlint * edgeB * 0.045;
-    col += violetRim * edgeC * 0.06;
+    col += amberHalo * (haloA * 0.065 + haloB * 0.045);
+    col += copperRim * edgeA * 0.075;
+    col += honeyGlint * edgeB * 0.045;
+    col += copperRim * edgeC * 0.06;
 
     // Restrained mouse-tracked key light in linear space so hero foreground stays high-contrast.
     vec2 p = vec2(uPointer.x * aspect, uPointer.y);
     vec2 cur = vec2(x * aspect, y);
     float dist = distance(cur, p);
     float keySpot = exp(-dist * dist * 3.1);
-    col += grape * keySpot * 0.26;
-    col += violetRim * exp(-dist * dist * 8.2) * 0.032;
+    col += copperRim * keySpot * 0.07;
+    col += copperRim * exp(-dist * dist * 8.2) * 0.032;
 
     float grain = (hash(gl_FragCoord.xy + fract(t) * 32.0) - 0.5) * 0.007;
     col = clamp(col + grain, 0.0, 0.15);
@@ -158,7 +158,7 @@ export default function ServicePageBackdrop({
 
     const geometry = new THREE.PlaneGeometry(2, 2)
     scene.add(new THREE.Mesh(geometry, material))
-    renderer.setClearColor(0x090511, 1)
+    renderer.setClearColor(0x0B0401, 1)
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0

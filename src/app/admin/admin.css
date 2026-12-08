@@ -1,26 +1,26 @@
 .np-admin-root {
   /* North Production brand palette adapted for a calm editorial CMS workspace. */
-  --adm-midnight: #120A24;
-  --adm-plum: #2A1744;
-  --adm-plum-hover: #3A225C;
-  --adm-violet: #8B5CF6;
-  --adm-violet-action: #7040C4;
-  --adm-violet-hover: #5A2FA8;
-  --adm-violet-ring: rgba(112, 64, 196, 0.16);
-  --adm-lavender: #C4B5FD;
-  --adm-mist: #F4F1FA;
+  --adm-espresso: #111111;
+  --adm-walnut: #202020;
+  --adm-walnut-hover: #2B2B2B;
+  --adm-amber: #D2691E;
+  --adm-amber-action: #111111;
+  --adm-amber-hover: #2B2B2B;
+  --adm-amber-ring: rgba(17, 17, 17, 0.16);
+  --adm-champagne: #FFBB6E;
+  --adm-parchment: #F5F5F4;
   --adm-white: #FFFFFF;
-  --adm-lilac: #A79BC2;
-  --adm-grape: #4E2E6B;
-  --adm-muted: #5D4B74;
-  --adm-surface-subtle: #F9F7FD;
-  --adm-surface-hover: #EFEAF8;
+  --adm-stone: #B8B8B5;
+  --adm-chestnut: #9B3C00;
+  --adm-muted: #575754;
+  --adm-surface-subtle: #F9F9F8;
+  --adm-surface-hover: #EAEAE7;
 
   /* Structural dividers stay quiet; interactive controls meet 3:1 non-text contrast. */
-  --adm-hairline: #E2DAF0;
-  --adm-hairline-dark: rgba(196, 181, 253, 0.18);
-  --adm-border: #86779D;
-  --adm-border-dark: #766494;
+  --adm-hairline: #DFDFDC;
+  --adm-hairline-dark: rgba(255, 187, 110, 0.18);
+  --adm-border: #6E6E6A;
+  --adm-border-dark: #888884;
 
   /* Semantic feedback colors, distinct from brand actions. */
   --adm-danger-bg: #FEF2F2;
@@ -34,8 +34,8 @@
   --adm-warn-border: #B45309;
 
   min-height: 100dvh;
-  background: var(--adm-mist);
-  color: var(--adm-midnight);
+  background: var(--adm-parchment);
+  color: var(--adm-espresso);
   font-family: 'DM Sans', Arial, sans-serif;
 }
 
@@ -64,12 +64,12 @@
 }
 
 .np-admin-root :focus-visible {
-  outline: 2px solid var(--adm-violet-action);
+  outline: 2px solid var(--adm-amber-action);
   outline-offset: 2px;
 }
 
 .np-admin-dark-surface :focus-visible {
-  outline: 2px solid var(--adm-lavender);
+  outline: 2px solid var(--adm-champagne);
   outline-offset: 2px;
 }
 
@@ -81,8 +81,8 @@
 }
 
 .np-admin-login-brand {
-  background: var(--adm-midnight);
-  color: var(--adm-mist);
+  background: var(--adm-espresso);
+  color: var(--adm-parchment);
   padding: clamp(28px, 5vw, 64px);
   display: flex;
   flex-direction: column;
@@ -120,7 +120,7 @@
 .np-admin-login-copy p {
   margin-top: 18px;
   max-width: 460px;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
   font-size: 15px;
   line-height: 1.65;
 }
@@ -143,7 +143,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-login-pillars strong {
@@ -155,7 +155,7 @@
 }
 
 .np-admin-login-panel {
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
   padding: clamp(24px, 5vw, 64px);
   display: flex;
   flex-direction: column;
@@ -178,7 +178,7 @@
   font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-login-subtitle {
@@ -210,7 +210,7 @@
 .np-admin-field label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-field-hint {
@@ -234,7 +234,7 @@
   border: 1px solid var(--adm-border);
   border-radius: 8px;
   background: var(--adm-white);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   font-family: 'DM Sans', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
@@ -249,14 +249,14 @@
 .np-admin-input:hover,
 .np-admin-textarea:hover,
 .np-admin-select:hover {
-  border-color: var(--adm-grape);
+  border-color: var(--adm-chestnut);
 }
 
 .np-admin-input:focus,
 .np-admin-textarea:focus,
 .np-admin-select:focus {
-  border-color: var(--adm-violet-action);
-  box-shadow: 0 0 0 3px var(--adm-violet-ring);
+  border-color: var(--adm-amber-action);
+  box-shadow: 0 0 0 3px var(--adm-amber-ring);
 }
 
 .np-admin-input[aria-invalid='true'],
@@ -291,14 +291,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
   background: transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .np-admin-pw-toggle:hover {
   background: var(--adm-surface-hover);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-alert {
@@ -340,20 +340,20 @@
   min-height: 44px;
   padding: 0 22px;
   border-radius: 999px;
-  background: var(--adm-violet-action);
+  background: var(--adm-amber-action);
   color: var(--adm-white);
   font-family: 'DM Sans', Arial, sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  border: 1px solid var(--adm-violet-action);
+  border: 1px solid var(--adm-amber-action);
   white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
 .np-admin-btn-primary:hover:not(:disabled) {
-  background: var(--adm-violet-hover);
-  border-color: var(--adm-violet-hover);
+  background: var(--adm-amber-hover);
+  border-color: var(--adm-amber-hover);
 }
 
 .np-admin-btn-primary:active:not(:disabled) {
@@ -369,7 +369,7 @@
   padding: 0 16px;
   border-radius: 8px;
   background: var(--adm-white);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   border: 1px solid var(--adm-border);
   font-size: 13px;
   font-weight: 600;
@@ -378,8 +378,8 @@
 }
 
 .np-admin-btn-secondary:hover:not(:disabled) {
-  background: var(--adm-mist);
-  border-color: var(--adm-grape);
+  background: var(--adm-parchment);
+  border-color: var(--adm-chestnut);
 }
 
 .np-admin-btn-ghost {
@@ -391,7 +391,7 @@
   padding: 0 12px;
   border-radius: 8px;
   background: transparent;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
   border: 1px solid transparent;
   font-size: 13px;
   font-weight: 600;
@@ -400,9 +400,9 @@
 }
 
 .np-admin-btn-ghost:hover:not(:disabled) {
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
   border-color: var(--adm-hairline);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-btn-danger {
@@ -436,15 +436,15 @@
   border-radius: 8px;
   border: 1px solid var(--adm-border);
   background: var(--adm-white);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   font-size: 12px;
   font-weight: 600;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .np-admin-btn-icon:hover:not(:disabled) {
-  background: var(--adm-mist);
-  border-color: var(--adm-grape);
+  background: var(--adm-parchment);
+  border-color: var(--adm-chestnut);
 }
 
 .np-admin-login-back {
@@ -454,13 +454,13 @@
   min-height: 44px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
 .np-admin-login-back:hover {
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 /* ── WORKSPACE SHELL ── */
@@ -478,8 +478,8 @@
   position: sticky;
   top: 0;
   height: 100dvh;
-  background: var(--adm-midnight);
-  color: var(--adm-mist);
+  background: var(--adm-espresso);
+  color: var(--adm-parchment);
   border-right: 1px solid var(--adm-hairline-dark);
   display: flex;
   flex-direction: column;
@@ -515,14 +515,14 @@
   justify-content: center;
   border-radius: 8px;
   border: 1px solid var(--adm-border-dark);
-  background: var(--adm-plum);
-  color: var(--adm-lavender);
+  background: var(--adm-walnut);
+  color: var(--adm-champagne);
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .np-admin-collapse-btn:hover {
-  background: var(--adm-plum-hover);
-  border-color: var(--adm-lavender);
+  background: var(--adm-walnut-hover);
+  border-color: var(--adm-champagne);
   color: var(--adm-white);
 }
 
@@ -538,7 +538,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 .np-admin-shell.is-collapsed .np-admin-nav-group-label {
@@ -565,7 +565,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
   font-size: 13px;
   font-weight: 500;
   text-align: left;
@@ -573,15 +573,15 @@
 }
 
 .np-admin-nav-item:hover {
-  background: rgba(42, 23, 68, 0.72);
+  background: rgba(32, 32, 32, 0.72);
   color: var(--adm-white);
 }
 
 .np-admin-nav-item.is-active {
-  background: var(--adm-plum);
+  background: var(--adm-walnut);
   color: var(--adm-white);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--adm-violet);
+  box-shadow: inset 3px 0 0 var(--adm-amber);
 }
 
 .np-admin-nav-main {
@@ -603,13 +603,13 @@
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  background: rgba(196, 181, 253, 0.1);
-  color: var(--adm-lavender);
+  background: rgba(255, 187, 110, 0.1);
+  color: var(--adm-champagne);
 }
 
 .np-admin-nav-item.is-active .np-admin-nav-num {
-  background: var(--adm-violet);
-  color: var(--adm-midnight);
+  background: var(--adm-amber);
+  color: var(--adm-espresso);
 }
 
 .np-admin-nav-count {
@@ -617,11 +617,11 @@
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 .np-admin-nav-item.is-active .np-admin-nav-count {
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-shell.is-collapsed .np-admin-nav-item {
@@ -650,7 +650,7 @@
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--adm-border-dark);
-  background: var(--adm-plum);
+  background: var(--adm-walnut);
   color: var(--adm-white);
   font-size: 13px;
   font-weight: 600;
@@ -662,18 +662,18 @@
 }
 
 .np-admin-rail-action:hover {
-  background: var(--adm-plum-hover);
-  border-color: var(--adm-lavender);
+  background: var(--adm-walnut-hover);
+  border-color: var(--adm-champagne);
 }
 
 .np-admin-rail-action.is-quiet {
   background: transparent;
   border-color: transparent;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 .np-admin-rail-action.is-quiet:hover {
-  background: rgba(42, 23, 68, 0.72);
+  background: rgba(32, 32, 32, 0.72);
   border-color: var(--adm-hairline-dark);
   color: var(--adm-white);
 }
@@ -719,8 +719,8 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid var(--adm-midnight);
-  background: var(--adm-midnight);
+  border: 1px solid var(--adm-espresso);
+  background: var(--adm-espresso);
   color: var(--adm-white);
   font-size: 13px;
   font-weight: 600;
@@ -742,7 +742,7 @@
   font-size: clamp(1.2rem, 2.2vw, 1.55rem);
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   line-height: 1.15;
 }
 
@@ -833,7 +833,7 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.025em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-panel-header p {
@@ -890,12 +890,12 @@
 
 .np-admin-master-row:hover {
   border-color: var(--adm-border);
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
 }
 
 .np-admin-master-row.is-selected {
-  background: var(--adm-midnight);
-  border-color: var(--adm-midnight);
+  background: var(--adm-espresso);
+  border-color: var(--adm-espresso);
 }
 
 .np-admin-master-item {
@@ -903,7 +903,7 @@
   min-height: 54px;
   padding: 11px 14px;
   text-align: left;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -936,7 +936,7 @@
 }
 
 .np-admin-master-row.is-selected .np-admin-master-item span {
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-master-reorder {
@@ -966,11 +966,11 @@
 
 .np-admin-master-move-btn:hover:not(:disabled) {
   background: var(--adm-surface-hover);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-master-row.is-selected .np-admin-master-move-btn {
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-master-row.is-selected .np-admin-master-move-btn + .np-admin-master-move-btn {
@@ -978,7 +978,7 @@
 }
 
 .np-admin-master-row.is-selected .np-admin-master-move-btn:hover:not(:disabled) {
-  background: var(--adm-plum);
+  background: var(--adm-walnut);
   color: var(--adm-white);
 }
 
@@ -999,12 +999,12 @@
   aspect-ratio: 4 / 3;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--adm-midnight);
+  background: var(--adm-espresso);
   border: 1px solid var(--adm-hairline);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
   font-size: 12px;
 }
 
@@ -1025,8 +1025,8 @@
 
 /* ── LIVE STUDIO PREVIEW BLOCK ── */
 .np-admin-studio-preview {
-  background: var(--adm-midnight);
-  color: var(--adm-mist);
+  background: var(--adm-espresso);
+  color: var(--adm-parchment);
   border-radius: 10px;
   padding: 20px 22px;
   display: flex;
@@ -1034,8 +1034,8 @@
   gap: 10px;
 }
 
-.np-admin-studio-preview.is-plum {
-  background: var(--adm-plum);
+.np-admin-studio-preview.is-walnut {
+  background: var(--adm-walnut);
 }
 
 .np-admin-studio-preview-tag {
@@ -1043,7 +1043,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-studio-preview-title {
@@ -1057,14 +1057,14 @@
 
 .np-admin-studio-preview-title em {
   font-style: normal;
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-admin-studio-preview-desc {
   max-width: 620px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 .np-admin-studio-preview-actions {
@@ -1079,16 +1079,16 @@
   align-items: center;
   padding: 7px 14px;
   border-radius: 999px;
-  background: var(--adm-violet-action);
-  color: var(--adm-white);
+  background: var(--adm-white);
+  color: var(--adm-espresso);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .np-admin-preview-pill.is-light {
-  background: var(--adm-mist);
-  color: var(--adm-midnight);
+  background: var(--adm-parchment);
+  color: var(--adm-espresso);
 }
 
 .np-admin-preview-outline {
@@ -1203,7 +1203,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
   border: 1px solid var(--adm-hairline);
 }
 
@@ -1216,17 +1216,17 @@
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .np-adm-tab:hover {
   background: rgba(255, 255, 255, 0.8);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-adm-tab.is-active {
-  background: var(--adm-midnight);
+  background: var(--adm-espresso);
   color: var(--adm-white);
 }
 
@@ -1241,13 +1241,13 @@
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  background: rgba(18, 10, 36, 0.08);
-  color: var(--adm-grape);
+  background: rgba(17, 17, 17, 0.08);
+  color: var(--adm-chestnut);
 }
 
 .np-adm-tab.is-active .np-adm-tab-badge {
-  background: var(--adm-plum);
-  color: var(--adm-lavender);
+  background: var(--adm-walnut);
+  color: var(--adm-champagne);
 }
 
 .np-adm-tab-panel {
@@ -1277,7 +1277,7 @@
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 /* ── STUDIO DATA TABLE (EDITORIAL LEDGER) ── */
@@ -1323,14 +1323,14 @@
 }
 
 .np-adm-table tbody tr.is-editing {
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
 }
 
 .np-adm-table td {
   padding: 13px 16px;
   vertical-align: middle;
   font-size: 14px;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-adm-col-num {
@@ -1365,12 +1365,12 @@
   height: 48px;
   border-radius: 6px;
   overflow: hidden;
-  background: var(--adm-midnight);
+  background: var(--adm-espresso);
   border: 1px solid var(--adm-hairline);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
   font-size: 11px;
 }
 
@@ -1387,7 +1387,7 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-adm-cell-sub {
@@ -1406,8 +1406,8 @@
   align-items: center;
   padding: 4px 10px;
   border-radius: 6px;
-  background: var(--adm-mist);
-  color: var(--adm-grape);
+  background: var(--adm-parchment);
+  color: var(--adm-chestnut);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -1416,8 +1416,8 @@
 }
 
 .np-adm-chip.is-dark {
-  background: var(--adm-midnight);
-  color: var(--adm-lavender);
+  background: var(--adm-espresso);
+  color: var(--adm-champagne);
 }
 
 .np-adm-action-group {
@@ -1438,27 +1438,27 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
   font-size: 12px;
   font-weight: 600;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .np-adm-table-btn:hover:not(:disabled) {
-  background: var(--adm-mist);
+  background: var(--adm-parchment);
   border-color: var(--adm-border);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-adm-table-btn.is-edit {
   border-color: var(--adm-border);
   background: var(--adm-surface-subtle);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-adm-table-btn.is-edit:hover:not(:disabled) {
-  background: var(--adm-midnight);
-  border-color: var(--adm-midnight);
+  background: var(--adm-espresso);
+  border-color: var(--adm-espresso);
   color: var(--adm-white);
 }
 
@@ -1487,20 +1487,20 @@
   border-radius: 10px;
   padding: 18px;
   background: var(--adm-surface-subtle);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .np-adm-tier-card.is-editing {
-  border-color: var(--adm-violet-action);
-  box-shadow: 0 0 0 2px var(--adm-violet-ring);
+  border-color: var(--adm-amber-action);
+  box-shadow: 0 0 0 2px var(--adm-amber-ring);
 }
 
 .np-adm-tier-card.is-featured {
-  background: var(--adm-midnight);
-  border-color: var(--adm-midnight);
+  background: var(--adm-espresso);
+  border-color: var(--adm-espresso);
   color: var(--adm-white);
 }
 
@@ -1518,18 +1518,18 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
 }
 
 .np-adm-tier-card.is-featured .np-adm-tier-num {
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-adm-tier-badge {
   padding: 3px 8px;
   border-radius: 5px;
-  background: var(--adm-plum);
-  color: var(--adm-lavender);
+  background: var(--adm-walnut);
+  color: var(--adm-champagne);
   font-size: 11px;
   font-weight: 600;
 }
@@ -1548,17 +1548,17 @@
 }
 
 .np-adm-tier-card.is-featured .np-adm-tier-desc {
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 .np-adm-tier-meta {
   font-size: 12px;
   font-weight: 600;
-  color: var(--adm-grape);
+  color: var(--adm-chestnut);
 }
 
 .np-adm-tier-card.is-featured .np-adm-tier-meta {
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-adm-tier-actions {
@@ -1576,24 +1576,26 @@
 }
 
 .np-adm-tier-card.is-featured .np-adm-table-btn {
-  background: var(--adm-plum);
+  background: var(--adm-walnut);
   border-color: var(--adm-border-dark);
   color: var(--adm-white);
 }
 
 .np-adm-tier-card.is-featured .np-adm-table-btn:hover:not(:disabled) {
-  background: var(--adm-plum-hover);
-  border-color: var(--adm-lavender);
+  background: var(--adm-walnut-hover);
+  border-color: var(--adm-champagne);
 }
 
 .np-adm-tier-card.is-featured .np-adm-table-btn.is-edit {
-  background: var(--adm-violet-action);
-  border-color: var(--adm-violet-action);
+  background: var(--adm-white);
+  border-color: var(--adm-white);
+  color: var(--adm-espresso);
 }
 
 .np-adm-tier-card.is-featured .np-adm-table-btn.is-edit:hover:not(:disabled) {
-  background: var(--adm-violet-hover);
-  border-color: var(--adm-violet-hover);
+  background: var(--adm-surface-hover);
+  border-color: var(--adm-surface-hover);
+  color: var(--adm-espresso);
 }
 
 .np-adm-tier-card.is-featured .np-adm-table-btn.is-danger:hover:not(:disabled),
@@ -1620,7 +1622,7 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 18px;
   font-weight: 600;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
 }
 
 .np-admin-state-box p {
@@ -1638,7 +1640,7 @@
 .np-admin-skeleton-bar {
   height: 20px;
   border-radius: 6px;
-  background: #ECE6F6;
+  background: #DFDFDC;
 }
 
 /* ── SLIDE-OVER EDITOR DRAWER ── */
@@ -1646,7 +1648,7 @@
   position: fixed;
   inset: 0;
   z-index: 85;
-  background: rgba(18, 10, 36, 0.56);
+  background: rgba(17, 17, 17, 0.56);
   display: flex;
   justify-content: flex-end;
 }
@@ -1655,11 +1657,11 @@
   width: min(560px, 100vw);
   height: 100dvh;
   background: var(--adm-white);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   border-left: 1px solid var(--adm-hairline);
   display: flex;
   flex-direction: column;
-  box-shadow: -18px 0 48px rgba(18, 10, 36, 0.24);
+  box-shadow: -18px 0 48px rgba(17, 17, 17, 0.24);
 }
 
 .np-adm-drawer-head {
@@ -1681,7 +1683,7 @@
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.025em;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1703,8 +1705,8 @@
 
 /* ── LIVE CARD PREVIEW IN DRAWER ── */
 .np-adm-live-preview {
-  background: var(--adm-midnight);
-  color: var(--adm-mist);
+  background: var(--adm-espresso);
+  color: var(--adm-parchment);
   border-radius: 10px;
   padding: 14px;
   display: grid;
@@ -1718,7 +1720,7 @@
   aspect-ratio: 4 / 3;
   border-radius: 7px;
   overflow: hidden;
-  background: var(--adm-plum);
+  background: var(--adm-walnut);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1734,7 +1736,7 @@
 
 .np-adm-media-empty {
   font-size: 11px;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
   text-align: center;
   padding: 8px;
 }
@@ -1745,7 +1747,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--adm-lavender);
+  color: var(--adm-champagne);
 }
 
 .np-adm-live-preview-meta strong {
@@ -1761,7 +1763,7 @@
   margin-top: 6px;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--adm-lilac);
+  color: var(--adm-stone);
 }
 
 /* ── DIALOG / MODAL & MEDIA PICKER ── */
@@ -1769,7 +1771,7 @@
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(18, 10, 36, 0.72);
+  background: rgba(17, 17, 17, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1780,13 +1782,13 @@
   width: min(880px, 100%);
   max-height: 88dvh;
   background: var(--adm-white);
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   border: 1px solid var(--adm-hairline);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(18, 10, 36, 0.34);
+  box-shadow: 0 24px 64px rgba(17, 17, 17, 0.34);
 }
 
 .np-admin-dialog.is-compact {
@@ -1861,20 +1863,20 @@
 }
 
 .np-admin-asset-card:hover {
-  border-color: var(--adm-violet-action);
+  border-color: var(--adm-amber-action);
   transform: translateY(-2px);
 }
 
 .np-admin-asset-card.is-selected {
-  border-color: var(--adm-violet-action);
-  box-shadow: 0 0 0 2px var(--adm-violet-ring);
+  border-color: var(--adm-amber-action);
+  box-shadow: 0 0 0 2px var(--adm-amber-ring);
 }
 
 .np-admin-asset-preview {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: var(--adm-midnight);
+  background: var(--adm-espresso);
   overflow: hidden;
 }
 
@@ -1892,7 +1894,7 @@
   right: 8px;
   padding: 3px 8px;
   border-radius: 5px;
-  background: var(--adm-violet-action);
+  background: var(--adm-amber-action);
   color: var(--adm-white);
   font-size: 11px;
   font-weight: 700;
@@ -1908,7 +1910,7 @@
 .np-admin-asset-meta strong {
   font-size: 12px;
   font-weight: 600;
-  color: var(--adm-midnight);
+  color: var(--adm-espresso);
   word-break: break-word;
 }
 
@@ -1922,18 +1924,18 @@
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(18, 10, 36, 0.72);
+  background: rgba(17, 17, 17, 0.72);
   display: flex;
 }
 
 .np-admin-mobile-drawer {
   width: min(320px, 88vw);
   height: 100dvh;
-  background: var(--adm-midnight);
-  color: var(--adm-mist);
+  background: var(--adm-espresso);
+  color: var(--adm-parchment);
   padding: 18px 14px;
   overflow-y: auto;
-  box-shadow: 16px 0 44px rgba(18, 10, 36, 0.36);
+  box-shadow: 16px 0 44px rgba(17, 17, 17, 0.36);
 }
 
 .np-admin-mobile-drawer-nav {

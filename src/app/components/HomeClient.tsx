@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import SiteHeader from './SiteHeader'
 import SiteFooter from './SiteFooter'
-import HeroWaveScene from './HeroWaveScene'
 import { whatsappLink } from '../contact'
+import { STUDIO_ADDRESS, STUDIO_MAPS_EMBED_URL, STUDIO_MAPS_URL } from '../location'
 import type { CmsContent } from '../../lib/cms-types'
 
 type HomeClientProps = {
@@ -57,8 +57,9 @@ export default function HomeClient({ content }: HomeClientProps) {
     name: service.name,
     detail: service.summary,
     slug: service.slug,
+    image: service.image || '/hero-production-shoot.jpg',
+    imageAlt: service.imageAlt || service.name,
   }))
-  const works = content.works
   const socialGallery = content.socialGallery
   const aboutPrinciples = content.about.principles
   const marqueeItems = content.hero.marqueeItems
@@ -163,7 +164,14 @@ export default function HomeClient({ content }: HomeClientProps) {
           <div className="np-hero-overlay" aria-hidden="true" />
 
           <section className="np-hero" id="top" aria-label="North Production hero">
-            <HeroWaveScene />
+            <img
+              className="np-hero-background"
+              src="/hero-production-shoot.jpg"
+              alt="Kru North Production sedang melakukan pengambilan gambar dengan kamera sinema di studio berdinding kayu cokelat"
+              width={1376}
+              height={768}
+              fetchPriority="high"
+            />
             <div className="np-hero-body">
               <motion.p className="np-hero-label" {...heroFade} transition={{ duration: rm ? 0 : 0.5 }}>
                 {content.hero.eyebrow}
@@ -193,14 +201,6 @@ export default function HomeClient({ content }: HomeClientProps) {
                   <a href="#layanan" className="np-btn-primary">
                     {content.hero.primaryCtaLabel}
                   </a>
-                  <a
-                    href={whatsappLink('Halo, saya ingin berdiskusi tentang proyek bersama North Production.', waNumber)}
-                    className="np-btn-ghost"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {content.hero.secondaryCtaLabel}
-                  </a>
                 </div>
               </motion.div>
             </div>
@@ -218,50 +218,6 @@ export default function HomeClient({ content }: HomeClientProps) {
             </div>
           </section>
         </div>
-
-        <section className="np-work" id="work">
-          <div className="np-work-heading">
-            <div>
-              <p className="np-work-gallery-label">Karya Pilihan</p>
-              <h2 className="np-work-title">Selected <em>Work</em></h2>
-            </div>
-            <a className="np-work-instagram" href={content.contact.instagramUrl} target="_blank" rel="noreferrer">
-              Lihat semua di Instagram
-            </a>
-          </div>
-
-          <div className="np-work-grid" role="list" aria-label="Karya pilihan North Production">
-            {works.map(w => (
-              <article className={`np-work-card np-work-card-${w.id}`} key={`${w.id}-${w.num}`} role="listitem">
-                <div className="np-work-card-image">
-                  {w.src ? (
-                    <motion.img
-                      src={w.src}
-                      alt={w.alt}
-                      width={1400}
-                      height={1000}
-                      loading="lazy"
-                      initial={{ opacity: 0, scale: 1.035 }}
-                      whileInView={{ opacity: 1, scale: 1 }}
-                      whileHover={rm ? undefined : { scale: 1.025 }}
-                      viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: rm ? 0 : 0.45, delay: rm ? 0 : Number(w.num) * 0.035, ease: 'easeOut' }}
-                    />
-                  ) : (
-                    <div className="np-work-placeholder" role="img" aria-label="Foto karya asli belum tersedia">
-                      [FOTO KARYA ASLI]
-                    </div>
-                  )}
-                  <span className="np-work-card-num">{w.num}</span>
-                  <div className="np-work-card-info">
-                    <p className="np-work-card-type">{w.type}</p>
-                    <h3 className="np-work-card-title">{w.title}</h3>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
 
         <section className="np-services" id="layanan" aria-labelledby="np-services-title">
           <div className="np-services-header">
@@ -281,8 +237,16 @@ export default function HomeClient({ content }: HomeClientProps) {
             {services.map(svc => (
               <Link className="np-svc-card" href={`/layanan/${svc.slug}`} key={svc.slug}>
                 <div className="np-svc-visual">
+                  <img
+                    className="np-svc-photo"
+                    src={svc.image}
+                    alt={svc.imageAlt}
+                    width={1400}
+                    height={900}
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="np-svc-num">{svc.num}</span>
-                  <ServiceIcon slug={svc.slug} className="np-svc-icon np-svc-icon-large" />
                   <h3 className="np-svc-name">{svc.name}</h3>
                 </div>
                 <div className="np-svc-meta">
@@ -307,14 +271,6 @@ export default function HomeClient({ content }: HomeClientProps) {
             </div>
             <div className="np-identity-intro-group">
               <p className="np-identity-showcase-intro">{content.about.intro}</p>
-              <a
-                className="np-identity-link"
-                href={whatsappLink('Halo, saya ingin mengenal layanan North Production lebih lanjut.', waNumber)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {content.about.linkLabel}
-              </a>
             </div>
           </div>
 
@@ -425,16 +381,44 @@ export default function HomeClient({ content }: HomeClientProps) {
                 <em>{content.ctaBand.headingEmphasis}</em>
               </h2>
               <p className="np-cta-description">{content.ctaBand.description}</p>
+              <div className="np-cta-action">
+                <a
+                  href={whatsappLink('Halo, saya ingin berdiskusi tentang proyek bersama North Production.', waNumber)}
+                  className="np-cta-button"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="np-cta-button-label">{content.ctaBand.buttonLabel}</span>
+                  <span className="np-cta-button-icon" aria-hidden="true">{'→'}</span>
+                </a>
+              </div>
             </div>
-            <div className="np-cta-action">
+
+            <div className="np-cta-map-col">
+              <div className="np-cta-map-card">
+                <iframe
+                  className="np-cta-map-iframe"
+                  src={STUDIO_MAPS_EMBED_URL}
+                  title="Peta lokasi studio North Production di Sleman, Yogyakarta"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
               <a
-                href={whatsappLink('Halo, saya ingin berdiskusi tentang proyek bersama North Production.', waNumber)}
-                className="np-cta-button"
+                className="np-cta-address"
+                href={STUDIO_MAPS_URL}
                 target="_blank"
                 rel="noreferrer"
+                aria-label="Buka alamat studio North Production di Google Maps"
               >
-                <span className="np-cta-button-label">{content.ctaBand.buttonLabel}</span>
-                <span className="np-cta-button-icon" aria-hidden="true">{'→'}</span>
+                <svg className="np-cta-pin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+                <span className="np-cta-address-body">
+                  <span>{STUDIO_ADDRESS}</span>
+                  <span className="np-cta-maps-hint">Buka di Google Maps &#8599;</span>
+                </span>
               </a>
             </div>
           </div>

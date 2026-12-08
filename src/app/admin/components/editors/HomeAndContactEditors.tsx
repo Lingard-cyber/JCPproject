@@ -158,7 +158,7 @@ export function HomeEditor({
               />
             </div>
             <div className="np-admin-field">
-              <label htmlFor="hero-title-accent">Sorotan ungu</label>
+              <label htmlFor="hero-title-accent">Sorotan aksen</label>
               <input
                 id="hero-title-accent"
                 className="np-admin-input"
@@ -542,7 +542,7 @@ export function HomeEditor({
           aria-labelledby="home-tab-cta"
           className="np-adm-tab-panel"
         >
-          <div className="np-admin-studio-preview is-plum" aria-label="Pratinjau pita ajakan kolaborasi">
+          <div className="np-admin-studio-preview is-walnut" aria-label="Pratinjau pita ajakan kolaborasi">
             <span className="np-admin-studio-preview-tag">{ctaBand.eyebrow || 'AJAKAN KOLABORASI'}</span>
             <p className="np-admin-studio-preview-title">
               {ctaBand.headingPrefix.trimEnd()}

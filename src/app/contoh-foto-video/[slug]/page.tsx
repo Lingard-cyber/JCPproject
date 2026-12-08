@@ -7,6 +7,7 @@ import { readCmsContent } from '../../../lib/cms-store'
 import PortfolioHeroExperience from '../../components/PortfolioHeroExperience'
 import PortfolioApproach from '../../components/PortfolioApproach'
 import PortfolioProjectPicker from '../../components/PortfolioProjectPicker'
+import PortfolioSampleGallery from '../../components/PortfolioSampleGallery'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,14 +52,7 @@ export default async function SamplePage({ params }: SamplePageProps) {
           <div><h2>Contoh karya</h2></div>
         </div>
         <p className="portfolio-gallery-note">Foto referensi dari Unsplash, bukan dokumentasi proyek North Production.</p>
-        <div className="portfolio-gallery-grid">
-          {sample.gallery.map(photo => (
-            <figure className="portfolio-gallery-card" key={photo.src}>
-              <img src={photo.src} alt={photo.alt} width={1200} height={830} loading="lazy" decoding="async" />
-              <figcaption>{photo.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
+        <PortfolioSampleGallery photos={sample.gallery} sampleLabel={sample.label} />
       </section>
       <section className="portfolio-detail-cta" aria-labelledby="portfolio-contact-title">
         <div className="portfolio-detail-cta-copy">

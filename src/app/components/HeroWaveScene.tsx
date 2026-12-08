@@ -37,11 +37,11 @@ const fragmentShader = `
     float time = uTime * 0.3;
     float pixel = 1.0 / max(uResolution.y, 1.0);
 
-    vec3 color = mix(vec3(0.002, 0.002, 0.014), vec3(0.006, 0.004, 0.025), smoothstep(0.0, 1.0, y));
+    vec3 color = mix(vec3(0.005, 0.0018, 0.0004), vec3(0.012, 0.004, 0.0008), smoothstep(0.0, 1.0, y));
     float upperGlow = exp(-((x - 0.22) * (x - 0.22) / 0.09 + (y - 0.12) * (y - 0.12) / 0.035));
     float lowerGlow = exp(-((x - 0.86) * (x - 0.86) / 0.14 + (y - 0.86) * (y - 0.86) / 0.07));
-    color += vec3(0.025, 0.003, 0.075) * upperGlow;
-    color += vec3(0.018, 0.002, 0.06) * lowerGlow;
+    color += vec3(0.075, 0.014, 0.001) * upperGlow;
+    color += vec3(0.058, 0.010, 0.0008) * lowerGlow;
 
     float topA = 0.29 - 0.96 * x
       + 0.03 * sin(x * 5.2 + time)
@@ -56,8 +56,8 @@ const fragmentShader = `
     float topBandA = band(y, topA, topB, pixel * 2.0) * topFadeA;
     float topBandB = band(y, topC, topD, pixel * 2.0) * topFadeB;
     float topShade = smoothstep(topA, topB, y);
-    color = mix(color, mix(vec3(0.012, 0.003, 0.044), vec3(0.032, 0.006, 0.092), topShade), topBandA * 0.92);
-    color = mix(color, vec3(0.018, 0.004, 0.058), topBandB * 0.8);
+    color = mix(color, mix(vec3(0.032, 0.007, 0.0008), vec3(0.112, 0.018, 0.001), topShade), topBandA * 0.92);
+    color = mix(color, vec3(0.055, 0.010, 0.001), topBandB * 0.8);
 
     float bottomA = 0.97 - 0.42 * (x - 0.34)
       + 0.055 * exp(-((x - 0.79) * (x - 0.79) / 0.018))
@@ -73,8 +73,8 @@ const fragmentShader = `
     float bottomBandA = band(y, bottomA, bottomB, pixel * 2.0) * bottomFadeA;
     float bottomBandB = band(y, bottomC, bottomD, pixel * 2.0) * bottomFadeB;
     float bottomShade = smoothstep(bottomA, bottomB, y);
-    color = mix(color, mix(vec3(0.013, 0.003, 0.046), vec3(0.034, 0.006, 0.098), bottomShade), bottomBandA * 0.92);
-    color = mix(color, vec3(0.019, 0.004, 0.062), bottomBandB * 0.82);
+    color = mix(color, mix(vec3(0.035, 0.008, 0.0008), vec3(0.122, 0.020, 0.001), bottomShade), bottomBandA * 0.92);
+    color = mix(color, vec3(0.060, 0.011, 0.001), bottomBandB * 0.82);
 
     float topEdgeLight = edgeGlow(y, topA, pixel, 2.0) * topFadeA
       + edgeGlow(y, topC, pixel, 2.2) * topFadeB * 0.65;
@@ -82,10 +82,10 @@ const fragmentShader = `
       + edgeGlow(y, bottomC, pixel, 2.2) * bottomFadeB * 0.72;
     float topHalo = edgeGlow(y, topA, pixel, 24.0) * topFadeA;
     float bottomHalo = edgeGlow(y, bottomA, pixel, 26.0) * bottomFadeA;
-    color += vec3(0.22, 0.045, 0.52) * topHalo * 0.23;
-    color += vec3(0.26, 0.055, 0.62) * bottomHalo * 0.2;
-    color += vec3(0.72, 0.32, 1.0) * topEdgeLight * 0.42;
-    color += vec3(0.78, 0.38, 1.0) * bottomEdgeLight * 0.48;
+    color += vec3(0.47, 0.085, 0.005) * topHalo * 0.22;
+    color += vec3(0.64, 0.140, 0.013) * bottomHalo * 0.19;
+    color += vec3(0.82, 0.290, 0.063) * topEdgeLight * 0.36;
+    color += vec3(1.00, 0.500, 0.156) * bottomEdgeLight * 0.40;
 
     gl_FragColor = vec4(color, 1.0);
     #include <colorspace_fragment>
@@ -129,7 +129,7 @@ export default function HeroWaveScene() {
     })
     const geometry = new THREE.PlaneGeometry(2, 2)
     scene.add(new THREE.Mesh(geometry, material))
-    renderer.setClearColor(0x050617, 1)
+    renderer.setClearColor(0x0B0401, 1)
 
     const timer = new THREE.Timer()
     timer.connect(document)

@@ -85,7 +85,7 @@ export default function SiteHeader({
               ? backgroundChannels.slice(0, 3).map(Math.round)
               : null
             if (style.backgroundImage.includes('url(')) {
-              rgb = backgroundRgb ?? [20, 12, 28]
+              rgb = backgroundRgb ?? [20, 8, 2]
             } else {
               const gradientColors = Array.from(style.backgroundImage.matchAll(/rgba?\(([^)]+)\)/g))
                 .map(match => match[1].match(/[\d.]+/g)?.map(Number) ?? [])
@@ -93,7 +93,7 @@ export default function SiteHeader({
                 .slice(-3)
               rgb = gradientColors.length
                 ? [0, 1, 2].map(channel => Math.round(gradientColors.reduce((sum, color) => sum + color[channel], 0) / gradientColors.length))
-                : backgroundRgb ?? [20, 12, 28]
+                : backgroundRgb ?? [20, 8, 2]
             }
             break
           }
@@ -109,7 +109,7 @@ export default function SiteHeader({
         if (!rgb) {
           const background = window.getComputedStyle(document.body).backgroundColor
           const channels = background.match(/[\d.]+/g)?.map(Number)
-          rgb = channels?.length && channels.length >= 3 ? channels.slice(0, 3).map(Math.round) : [16, 24, 32]
+          rgb = channels?.length && channels.length >= 3 ? channels.slice(0, 3).map(Math.round) : [20, 8, 2]
         }
 
         const luminance = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000

@@ -31,7 +31,7 @@ type ServiceFrame = {
   caption: string
 }
 
-const FALLBACK_STAGE_IMAGE = '/hero-studio-background.png'
+const FALLBACK_STAGE_IMAGE = '/hero-production-shoot.jpg'
 
 const ASPECT_OPTIONS: { id: AspectMode; label: string }[] = [
   { id: '4:3', label: '4:3 Studio' },
