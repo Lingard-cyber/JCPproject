@@ -176,7 +176,8 @@ export default function HomeClient({ content }: HomeClientProps) {
                 transition={{ duration: rm ? 0 : 1, delay: rm ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
               >
                 <span className="np-hero-title-line">
-                  {content.hero.titleLead}
+                  {content.hero.titleLead.trimEnd()}
+                  {content.hero.titleLead.trim() && (content.hero.titleAccent.trim() || content.hero.titleTail.trim()) ? ' ' : ''}
                   <em><span className="np-hero-title-accent">{content.hero.titleAccent}</span>{content.hero.titleTail}</em>
                 </span>
               </motion.h1>
@@ -419,7 +420,9 @@ export default function HomeClient({ content }: HomeClientProps) {
             <div className="np-cta-content">
               <p className="np-cta-eyebrow">{content.ctaBand.eyebrow}</p>
               <h2 className="np-cta-band-text">
-                {content.ctaBand.headingPrefix}<em>{content.ctaBand.headingEmphasis}</em>
+                {content.ctaBand.headingPrefix.trimEnd()}
+                {content.ctaBand.headingPrefix.trim() && content.ctaBand.headingEmphasis.trim() ? ' ' : ''}
+                <em>{content.ctaBand.headingEmphasis}</em>
               </h2>
               <p className="np-cta-description">{content.ctaBand.description}</p>
             </div>

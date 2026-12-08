@@ -116,7 +116,8 @@ export function HomeEditor({
           <div className="np-admin-studio-preview" aria-label="Pratinjau headline hero">
             <span className="np-admin-studio-preview-tag">{hero.eyebrow || 'EYEBROW HERO'}</span>
             <p className="np-admin-studio-preview-title">
-              {hero.titleLead}
+              {hero.titleLead.trimEnd()}
+              {hero.titleLead.trim() && (hero.titleAccent.trim() || hero.titleTail.trim()) ? ' ' : ''}
               <em>{hero.titleAccent}</em>
               {hero.titleTail}
             </p>
@@ -544,7 +545,8 @@ export function HomeEditor({
           <div className="np-admin-studio-preview is-plum" aria-label="Pratinjau pita ajakan kolaborasi">
             <span className="np-admin-studio-preview-tag">{ctaBand.eyebrow || 'AJAKAN KOLABORASI'}</span>
             <p className="np-admin-studio-preview-title">
-              {ctaBand.headingPrefix}
+              {ctaBand.headingPrefix.trimEnd()}
+              {ctaBand.headingPrefix.trim() && ctaBand.headingEmphasis.trim() ? ' ' : ''}
               <em>{ctaBand.headingEmphasis}</em>
             </p>
             {ctaBand.description && (
@@ -597,9 +599,6 @@ export function HomeEditor({
                 onChange={event => updateCta({ headingPrefix: event.target.value })}
                 onBlur={() => markTouched('cta-heading')}
               />
-              <span className="np-admin-field-hint">
-                Akhiri dengan spasi bila langsung disambung kata penekanan di sebelahnya.
-              </span>
             </div>
             <div className="np-admin-field">
               <label htmlFor="cta-emphasis">Kata penekanan</label>

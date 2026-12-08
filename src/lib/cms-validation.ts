@@ -394,6 +394,14 @@ export function validateCmsContentPayload(content: CmsContent): CmsValidationIss
 export function normalizeCmsContentForSave(content: CmsContent): CmsContent {
   return {
     ...content,
+    hero: {
+      ...content.hero,
+      titleLead: content.hero.titleLead.trimEnd(),
+    },
+    ctaBand: {
+      ...content.ctaBand,
+      headingPrefix: content.ctaBand.headingPrefix.trimEnd(),
+    },
     works: content.works.map((work, idx) => ({
       ...work,
       id: work.id.trim(),

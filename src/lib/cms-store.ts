@@ -203,12 +203,21 @@ export async function readCmsContent(options?: { strict?: boolean }): Promise<Cm
       caption: row.caption,
     }))
 
+    const mergedHero = { ...base.hero, ...hero }
+    const mergedCtaBand = { ...base.ctaBand, ...ctaBand }
+
     return {
       updatedAt: typeof settingsRes.data.updated_at === 'string' ? settingsRes.data.updated_at : base.updatedAt,
       contact: { ...base.contact, ...contact },
-      hero: { ...base.hero, ...hero },
+      hero: {
+        ...mergedHero,
+        titleLead: mergedHero.titleLead.trimEnd(),
+      },
       about: { ...base.about, ...about },
-      ctaBand: { ...base.ctaBand, ...ctaBand },
+      ctaBand: {
+        ...mergedCtaBand,
+        headingPrefix: mergedCtaBand.headingPrefix.trimEnd(),
+      },
       works,
       services,
       priceCategories,

@@ -14,7 +14,7 @@ export const defaultCmsContent: CmsContent = {
   },
   hero: {
     eyebrow: 'PHOTO & VIDEO PRODUCTION · YOGYAKARTA',
-    titleLead: 'NORTH ',
+    titleLead: 'NORTH',
     titleAccent: 'PRO',
     titleTail: 'DUCTION',
     description:
@@ -57,7 +57,7 @@ export const defaultCmsContent: CmsContent = {
   },
   ctaBand: {
     eyebrow: 'Mulai Kolaborasi',
-    headingPrefix: 'Punya proyek yang ingin ',
+    headingPrefix: 'Punya proyek yang ingin',
     headingEmphasis: 'diwujudkan?',
     description:
       'Ceritakan kebutuhan visual Anda kepada kami. Tim North Production siap merancang solusi kreatif untuk brand, bisnis, atau event Anda.',
