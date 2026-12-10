@@ -209,7 +209,7 @@ export default function PriceDetailExperience({
             <nav className={styles.breadcrumb} aria-label="Breadcrumb">
               <Link href="/">Home</Link>
               <span aria-hidden="true">/</span>
-              <a href="#katalog-harga">Daftar Harga</a>
+              <span>Daftar Harga</span>
               <span aria-hidden="true">/</span>
               <span className={styles.breadcrumbCurrent} aria-current="page">
                 {category.name}
@@ -421,47 +421,6 @@ export default function PriceDetailExperience({
                   </motion.article>
                 )
               })}
-            </div>
-          )}
-
-          {allCategories.length > 0 && (
-            <div className={styles.catalogBand} id="katalog-harga" aria-labelledby="all-price-catalog-title">
-              <div className={styles.catalogHeader}>
-                <div>
-                  <p className={styles.lightEyebrow}>Katalog layanan foto &amp; video</p>
-                  <h3 id="all-price-catalog-title">Pilihan kategori harga yang tersedia</h3>
-                </div>
-                <p className={styles.catalogSubtitle}>
-                  Buka kategori lain untuk melihat rancangan paket dan faktor estimasi sesuai jenis produksi Anda.
-                </p>
-              </div>
-
-              <div className={styles.catalogGrid}>
-                {allCategories.map((item, idx) => {
-                  const isCurrent = item.slug === category.slug
-                  return (
-                    <Link
-                      key={item.slug}
-                      href={`/harga/${item.slug}`}
-                      aria-current={isCurrent ? 'page' : undefined}
-                      className={`${styles.catalogCard}${isCurrent ? ` ${styles.catalogCardActive}` : ''}`}
-                    >
-                      <div className={styles.catalogCardTop}>
-                        <span className={styles.catalogNum}>0{idx + 1}</span>
-                        <span className={styles.catalogStatus}>
-                          {isCurrent ? 'Sedang dibuka' : `${item.packages.length} tier tersedia`}
-                        </span>
-                      </div>
-                      <strong>{item.name}</strong>
-                      <span className={styles.catalogEyebrow}>{item.eyebrow}</span>
-                      <p>{item.summary}</p>
-                      <span className={styles.catalogLinkLabel}>
-                        {isCurrent ? 'Anda berada di halaman ini' : 'Lihat daftar paket'}
-                      </span>
-                    </Link>
-                  )
-                })}
-              </div>
             </div>
           )}
         </div>
