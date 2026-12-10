@@ -1,6 +1,6 @@
 'use client'
 
-import { motion, useReducedMotion, useScroll } from 'motion/react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import SiteHeader from './SiteHeader'
@@ -48,7 +48,18 @@ function ServiceIcon({ slug, className }: { slug: string; className: string }) {
 export default function HomeClient({ content }: HomeClientProps) {
   const rm = useReducedMotion()
   const socialTrackRef = useRef<HTMLDivElement>(null)
+  const ctaSectionRef = useRef<HTMLElement>(null)
   const { scrollXProgress: socialScrollProgress } = useScroll({ container: socialTrackRef })
+  const { scrollYProgress: ctaScrollProgress } = useScroll({
+    target: ctaSectionRef,
+    offset: ['start end', 'end start'],
+  })
+  const ctaCardScale = useTransform(ctaScrollProgress, [0, 0.34, 0.72, 1], [0.94, 1, 1, 0.96])
+  const ctaCardY = useTransform(ctaScrollProgress, [0, 0.34, 0.78, 1], [44, 0, 0, -18])
+  const ctaPhotoY = useTransform(ctaScrollProgress, [0, 1], [-22, 22])
+  const ctaPhotoScale = useTransform(ctaScrollProgress, [0, 0.5, 1], [1.07, 1.03, 1])
+  const footerRevealY = useTransform(ctaScrollProgress, [0.45, 0.9], [-28, 0])
+  const footerRevealOpacity = useTransform(ctaScrollProgress, [0.42, 0.82], [0.55, 1])
   const [isSocialPaused, setIsSocialPaused] = useState(false)
   const [activeAboutPrinciple, setActiveAboutPrinciple] = useState<number | null>(null)
 
@@ -136,13 +147,6 @@ export default function HomeClient({ content }: HomeClientProps) {
     }
   }, [rm])
 
-  const fade = {
-    initial: { opacity: 0, y: 24 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: '-60px' },
-    transition: { duration: rm ? 0 : 0.6 },
-  }
-
   const heroFade = {
     initial: { opacity: 0, y: 32 },
     animate: { opacity: 1, y: 0 },
@@ -159,7 +163,8 @@ export default function HomeClient({ content }: HomeClientProps) {
         whatsappNumber={waNumber}
       />
 
-      <main id="main">
+      <div className="np-curtain-shell">
+        <main id="main" className="np-curtain-main">
         <div className="np-hero-services-flow">
           <div className="np-hero-overlay" aria-hidden="true" />
 
@@ -371,61 +376,97 @@ export default function HomeClient({ content }: HomeClientProps) {
           <div className="np-social-rule" aria-hidden="true" />
         </section>
 
-        <motion.section className="np-cta-band" id="contact" {...fade}>
-          <div className="np-cta-card">
-            <div className="np-cta-content">
+        <section className="np-cta-band" id="contact" ref={ctaSectionRef}>
+          <motion.div
+            className="np-cta-card"
+            style={rm ? undefined : { scale: ctaCardScale, y: ctaCardY }}
+          >
+            <motion.div
+              className="np-cta-media"
+              style={rm ? undefined : { y: ctaPhotoY, scale: ctaPhotoScale }}
+              aria-hidden="true"
+            >
+              <img
+                className="np-cta-bg-photo"
+                src="/collab-studio-bg.jpg"
+                alt=""
+                width={1400}
+                height={788}
+                loading="lazy"
+              />
+            </motion.div>
+            <div className="np-cta-scrim" aria-hidden="true" />
+
+            <div className="np-cta-topbar">
               <p className="np-cta-eyebrow">{content.ctaBand.eyebrow}</p>
-              <h2 className="np-cta-band-text">
-                {content.ctaBand.headingPrefix.trimEnd()}
-                {content.ctaBand.headingPrefix.trim() && content.ctaBand.headingEmphasis.trim() ? ' ' : ''}
-                <em>{content.ctaBand.headingEmphasis}</em>
-              </h2>
-              <p className="np-cta-description">{content.ctaBand.description}</p>
-              <div className="np-cta-action">
-                <a
-                  href={whatsappLink('Halo, saya ingin berdiskusi tentang proyek bersama North Production.', waNumber)}
-                  className="np-cta-button"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <span className="np-cta-button-label">{content.ctaBand.buttonLabel}</span>
-                  <span className="np-cta-button-icon" aria-hidden="true">{'→'}</span>
-                </a>
+              <span className="np-cta-brand-mark" aria-hidden="true">NORTH PRODUCTION</span>
+              <span className="np-cta-region">Sleman &middot; Yogyakarta</span>
+            </div>
+
+            <div className="np-cta-middle">
+              <div className="np-cta-content">
+                <h2 className="np-cta-band-text">
+                  {content.ctaBand.headingPrefix.trimEnd()}
+                  {content.ctaBand.headingPrefix.trim() && content.ctaBand.headingEmphasis.trim() ? ' ' : ''}
+                  <em>{content.ctaBand.headingEmphasis}</em>
+                </h2>
+                <p className="np-cta-description">{content.ctaBand.description}</p>
+              </div>
+
+              <div className="np-cta-map-col">
+                <div className="np-cta-map-card">
+                  <iframe
+                    className="np-cta-map-iframe"
+                    src={STUDIO_MAPS_EMBED_URL}
+                    title="Peta lokasi studio North Production di Sleman, Yogyakarta"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="np-cta-map-col">
-              <div className="np-cta-map-card">
-                <iframe
-                  className="np-cta-map-iframe"
-                  src={STUDIO_MAPS_EMBED_URL}
-                  title="Peta lokasi studio North Production di Sleman, Yogyakarta"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
+            <div className="np-cta-dock" role="region" aria-label="Informasi studio dan ajakan kolaborasi">
               <a
-                className="np-cta-address"
+                className="np-cta-dock-cell is-link"
                 href={STUDIO_MAPS_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Buka alamat studio North Production di Google Maps"
               >
-                <svg className="np-cta-pin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-                </svg>
-                <span className="np-cta-address-body">
-                  <span>{STUDIO_ADDRESS}</span>
-                  <span className="np-cta-maps-hint">Buka di Google Maps &#8599;</span>
-                </span>
+                <span className="np-cta-dock-kicker">Lokasi Studio</span>
+                <span className="np-cta-dock-value">{STUDIO_ADDRESS}</span>
+              </a>
+              <div className="np-cta-dock-cell">
+                <span className="np-cta-dock-kicker">Layanan Utama</span>
+                <span className="np-cta-dock-value">Foto, Video &amp; Komersial</span>
+              </div>
+              <div className="np-cta-dock-cell">
+                <span className="np-cta-dock-kicker">Cakupan Kerja</span>
+                <span className="np-cta-dock-value">Yogyakarta &amp; Indonesia</span>
+              </div>
+              <a
+                href={whatsappLink('Halo, saya ingin berdiskusi tentang proyek bersama North Production.', waNumber)}
+                className="np-cta-button"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span className="np-cta-button-label">{content.ctaBand.buttonLabel}</span>
+                <span className="np-cta-button-icon" aria-hidden="true">{'→'}</span>
               </a>
             </div>
-          </div>
-        </motion.section>
-      </main>
+          </motion.div>
+        </section>
+        </main>
 
-      <SiteFooter services={content.services} contact={content.contact} />
+        <div className="np-footer-curtain">
+          <motion.div
+            className="np-footer-reveal"
+            style={rm ? undefined : { y: footerRevealY, opacity: footerRevealOpacity }}
+          >
+            <SiteFooter services={content.services} contact={content.contact} />
+          </motion.div>
+        </div>
+      </div>
     </>
   )
 }

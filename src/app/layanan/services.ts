@@ -87,7 +87,7 @@ export const productionServices: ProductionService[] = [
       { title: 'Review dan serah terima', description: 'Tinjau hasil bersama, sepakati penyesuaian akhir, lalu terima materi siap publikasi.' },
     ],
     image: '/services/brand-lifestyle.jpg',
-    imageAlt: 'Sesi editorial fesyen mantel hangat dan tas clutch bermotif untuk gaya hidup brand',
+    imageAlt: 'Dua model dalam sesi editorial fesyen mantel hangat dan tas clutch bermotif untuk gaya hidup brand',
   },
   {
     slug: 'komersial-iklan',
