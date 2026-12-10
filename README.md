@@ -50,7 +50,7 @@ Jalankan `npm run build` sebelum `npm run start`.
 
 ## Deploy otomatis
 
-Workflow di `.github/workflows/deploy.yml` menjalankan build pada pull request dan setiap push ke `main`. Setelah build di `main` berhasil, workflow menyalin file commit tersebut ke server melalui SSH, lalu menjalankan `docker compose up -d --build`.
+Workflow di `.github/workflows/deploy.yml` menjalankan build pada pull request dan setiap push ke `main`. Setelah build di `main` berhasil, workflow membangun image Docker di runner GitHub Actions sesuai arsitektur VPS, menyalin file proyek ke server melalui SSH, mengirim image via SSH (`docker save` / `docker load`), lalu menjalankan `docker compose up -d --no-build`.
 
 Sebelum deploy pertama, buka **Settings > Secrets and variables > Actions** di repositori GitHub dan buat repository secret berikut:
 
@@ -60,7 +60,7 @@ Sebelum deploy pertama, buka **Settings > Secrets and variables > Actions** di r
 
 Untuk environment aplikasi di server VPS, buat file `.env` di direktori deploy VPS dengan variabel yang tercantum di `.env.example` (file `.env*` dipertahankan oleh workflow deploy).
 
-Alamat VPS, pengguna SSH, host key publik, dan direktori proyek sudah tercantum di workflow. Jika VPS atau host key berubah, perbarui nilai tersebut di `.github/workflows/deploy.yml`. Pengguna SSH harus dapat menulis ke direktori proyek dan menjalankan `rsync` serta `docker compose`. Sinkronisasi menghapus file sumber yang sudah tidak ada di repositori, sambil mempertahankan `.env*`, `node_modules`, `.next`, `dist`, dan `out` di server. Docker network eksternal `n8n_default` juga harus tersedia sesuai `docker-compose.yml`.
+Alamat VPS, pengguna SSH, host key publik, dan direktori proyek sudah tercantum di workflow. Jika VPS atau host key berubah, perbarui nilai tersebut di `.github/workflows/deploy.yml`. Pengguna SSH harus dapat menulis ke direktori proyek dan menjalankan `rsync`, `gzip`, `docker`, serta `docker compose`. Sinkronisasi menghapus file sumber yang sudah tidak ada di repositori, sambil mempertahankan `.env*`, `node_modules`, `.next`, `dist`, dan `out` di server. Docker network eksternal `n8n_default` juga harus tersedia sesuai `docker-compose.yml`.
 
 Setelah secret `VPS_SSH_KEY` tersedia, push workflow terbaru ke `main` agar GitHub Actions menjalankan versi yang diperbarui. Jangan menyimpan private key di file proyek.
 

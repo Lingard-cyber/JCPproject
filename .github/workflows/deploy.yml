@@ -40,6 +40,7 @@ jobs:
       DEPLOY_KNOWN_HOSTS: >-
         103.103.23.46 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP5+H4opAxKX4ZXuEuiIGum+wz3F7pYA3eCeaF+chLwv
       DEPLOY_PATH: /home/jogjacreativepro/fotovideojogja
+      IMAGE_NAME: fotovideojogja-web:latest
     steps:
       - uses: actions/checkout@v4
 
@@ -57,6 +58,50 @@ jobs:
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
 
+      - name: Detect VPS architecture
+        id: target_arch
+        run: |
+          set -euo pipefail
+          arch="$(
+            ssh \
+              -i "$HOME/.ssh/deploy_key" \
+              -o BatchMode=yes \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              'uname -m'
+          )"
+          case "$arch" in
+            x86_64|amd64)
+              echo "platform=linux/amd64" >> "$GITHUB_OUTPUT"
+              ;;
+            aarch64|arm64)
+              echo "platform=linux/arm64" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unsupported remote architecture: $arch" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Set up QEMU
+        if: steps.target_arch.outputs.platform != 'linux/amd64'
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ steps.target_arch.outputs.platform }}
+          load: true
+          tags: ${{ env.IMAGE_NAME }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Sync project to server
         run: |
           set -euo pipefail
@@ -72,9 +117,20 @@ jobs:
             -e "ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
 
-      - name: Rebuild and start containers
+      - name: Upload Docker image and start containers
         run: |
           set -euo pipefail
+          docker save "$IMAGE_NAME" | gzip -c | ssh \
+            -i "$HOME/.ssh/deploy_key" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            'bash -ceu "set -o pipefail; gzip -dc | docker load"'
+
           printf -v remote_command 'bash -s -- %q' "$DEPLOY_PATH"
           ssh \
             -i "$HOME/.ssh/deploy_key" \
@@ -87,6 +143,7 @@ jobs:
           set -euo pipefail
 
           cd "$1"
-          docker compose up -d --build
+          COMPOSE_BAKE=false docker compose up -d --no-build
           docker compose ps
+          docker image prune -f || true
           REMOTE

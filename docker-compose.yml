@@ -1,5 +1,6 @@
 services:
   web:
+    image: fotovideojogja-web:latest
     build: .
     container_name: fotovideojogja
     restart: unless-stopped
